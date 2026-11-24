@@ -1,0 +1,191 @@
+import { useState } from "react";
+import { BLOCK_KINDS, createBlock, type Block, type BlockKind } from "./block";
+import { BlockEditor } from "./BlockEditor";
+import { BlockRow } from "./BlockRow";
+import { EMPTY_FILTER, filterBlocks, type BlockFilter } from "./filter";
+import { librariesWith, type Library } from "./libraries";
+import { libraryTags } from "./tags";
+
+interface LibraryScreenProps {
+  /** The open library's blocks. */
+  blocks: Block[];
+  /** Every block in every library, for tag suggestions. */
+  allBlocks: Block[];
+  /** The open library. */
+  library: Library;
+  libraries: Library[];
+  onAdd: (block: Block) => void;
+  onUpdate: (block: Block) => void;
+  /** Takes the block out of the open library, or out of every library if `everywhere`. */
+  onRemove: (blockId: string, everywhere: boolean) => void;
+  onMembershipChange: (blockId: string, libraryId: string, member: boolean) => void;
+  /** False while another tab is in front. */
+  shown: boolean;
+}
+
+/**
+ * The library tab: a searchable list of the open library's blocks beside an editor
+ * for the selected one. Give it `key={library.id}` so search and selection start
+ * fresh in each library.
+ */
+export function LibraryScreen({
+  blocks,
+  allBlocks,
+  library,
+  libraries,
+  onAdd,
+  onUpdate,
+  onRemove,
+  onMembershipChange,
+  shown,
+}: LibraryScreenProps) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The block made by "+ New block", while it stays open: that view is the sitting it was written in.
+  const [newBlockId, setNewBlockId] = useState<string | null>(null);
+
+  function select(blockId: string | null) {
+    setSelectedId(blockId);
+    setNewBlockId(null);
+  }
+  const [filter, setFilter] = useState<BlockFilter>(EMPTY_FILTER);
+
+  function addBlock() {
+    const block = createBlock();
+    onAdd(block);
+    setFilter(EMPTY_FILTER); // so the new block is never hidden by a search
+    setSelectedId(block.id);
+    setNewBlockId(block.id);
+  }
+
+  const allTags = libraryTags(blocks);
+  const matchingIds = new Set(filterBlocks(blocks, filter).map((block) => block.id));
+  const selected = blocks.find((block) => block.id === selectedId) ?? null;
+  // The block being edited stays visible even if an edit makes it stop matching the search.
+  const visible = blocks
+    .filter((block) => block.id === selectedId || matchingIds.has(block.id))
+    .sort((a, b) => b.createdAt - a.createdAt);
+  const filtering = JSON.stringify(filter) !== JSON.stringify(EMPTY_FILTER);
+
+  return (
+    <>
+      <section className="toolbar" aria-label="Find blocks">
+        <button className="primary" onClick={addBlock}>
+          + New block
+        </button>
+        <input
+          type="search"
+          className="search"
+          value={filter.text}
+          onChange={(event) => setFilter({ ...filter, text: event.target.value })}
+          placeholder="Search titles, content and tags"
+          aria-label="Search"
+        />
+        <select
+          value={filter.kind ?? ""}
+          onChange={(event) =>
+            setFilter({ ...filter, kind: (event.target.value || null) as BlockKind | null })
+          }
+          aria-label="Filter by kind"
+        >
+          <option value="">All kinds</option>
+          {BLOCK_KINDS.map((kind) => (
+            <option key={kind} value={kind}>
+              {kind}
+            </option>
+          ))}
+        </select>
+        <select
+          value={filter.tag ?? ""}
+          onChange={(event) => setFilter({ ...filter, tag: event.target.value || null })}
+          aria-label="Filter by tag"
+          disabled={allTags.length === 0}
+        >
+          <option value="">All tags</option>
+          {allTags.map((tag) => (
+            <option key={tag} value={tag}>
+              {tag}
+            </option>
+          ))}
+        </select>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={filter.trippedUpOnly}
+            onChange={(event) => setFilter({ ...filter, trippedUpOnly: event.target.checked })}
+          />
+          Only ones that trip me up
+        </label>
+      </section>
+
+      <div className={selected ? "workspace editing" : "workspace"}>
+        <section className="list-pane" aria-label="Library">
+          {blocks.length === 0 ? (
+            <div className="empty">
+              <p>{library.name} is empty.</p>
+              <p className="hint">
+                Add a definition, theorem or problem you might want on a cheat sheet. You'll choose
+                what actually goes on the sheet at exam time.
+              </p>
+              <button className="primary" onClick={addBlock}>
+                Add your first block
+              </button>
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="empty">
+              <p>No blocks match.</p>
+              <button onClick={() => setFilter(EMPTY_FILTER)}>Clear search and filters</button>
+            </div>
+          ) : (
+            <>
+              {filtering && (
+                <p className="count">
+                  Showing {matchingIds.size} of {blocks.length} blocks
+                </p>
+              )}
+              <ul className="block-list">
+                {visible.map((block) => (
+                  <BlockRow
+                    key={block.id}
+                    block={block}
+                    selected={block.id === selectedId}
+                    onSelect={() => select(block.id)}
+                  />
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+
+        <section className="editor-pane" aria-label="Editor">
+          {selected ? (
+            <BlockEditor
+              key={selected.id}
+              block={selected}
+              knownTags={libraryTags(allBlocks.filter((block) => block.id !== selected.id))}
+              library={library}
+              otherLibraries={libraries.filter((other) => other.id !== library.id)}
+              alsoIn={librariesWith(libraries, selected.id).filter(
+                (other) => other.id !== library.id,
+              )}
+              onChange={onUpdate}
+              onMembershipChange={(libraryId, member) =>
+                onMembershipChange(selected.id, libraryId, member)
+              }
+              onRemove={(everywhere) => {
+                onRemove(selected.id, everywhere);
+                select(null);
+              }}
+              onClose={() => select(null)}
+              shown={shown}
+              created={selected.id === newBlockId}
+            />
+          ) : (
+            <p className="editor-placeholder hint">
+              Select a block on the left to edit it, or add a new one.
+            </p>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

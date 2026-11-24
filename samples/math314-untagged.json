@@ -1,0 +1,522 @@
+[
+  {
+    "id": "sample-01",
+    "title": "Negation of quantifiers",
+    "createdAt": 1787666400000,
+    "body": "$\\neg(\\forall x\\, P(x)) \\equiv \\exists x\\, \\neg P(x)$ and $\\neg(\\exists x\\, P(x)) \\equiv \\forall x\\, \\neg P(x)$. Negate nested quantifiers from the outside in, flipping each one.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1787666400000
+  },
+  {
+    "id": "sample-02",
+    "title": "Contrapositive and converse",
+    "createdAt": 1787787692307,
+    "body": "For $P \\Rightarrow Q$: the contrapositive $\\neg Q \\Rightarrow \\neg P$ is equivalent; the converse $Q \\Rightarrow P$ and the inverse $\\neg P \\Rightarrow \\neg Q$ are not.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": true,
+    "updatedAt": 1787787692307
+  },
+  {
+    "id": "sample-03",
+    "title": "De Morgan's laws (logic)",
+    "createdAt": 1787908984615,
+    "body": "$\\neg(P \\wedge Q) \\equiv \\neg P \\vee \\neg Q$, and $\\neg(P \\vee Q) \\equiv \\neg P \\wedge \\neg Q$.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1787908984615
+  },
+  {
+    "id": "sample-04",
+    "title": "Proof by contradiction",
+    "createdAt": 1788030276923,
+    "body": "Assume the statement is false, derive something impossible (e.g. $1 = 0$, or $x$ both even and odd). Classic uses: $\\sqrt{2}$ is irrational; there are infinitely many primes.",
+    "kind": "technique",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1788030276923
+  },
+  {
+    "id": "sample-05",
+    "title": "Proving an if-and-only-if",
+    "createdAt": 1788151569230,
+    "body": "Prove both directions separately: ($\\Rightarrow$) assume $P$, show $Q$; ($\\Leftarrow$) assume $Q$, show $P$. Or chain equivalences, checking every step really is reversible.",
+    "kind": "technique",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1788151569230
+  },
+  {
+    "id": "sample-06",
+    "title": "Disproving a universal statement",
+    "createdAt": 1788272861538,
+    "body": "One counterexample suffices. To disprove $\\forall n \\in \\mathbb{N},\\ n^2 + n + 41$ is prime, take $n = 40$: $40^2 + 40 + 41 = 41^2$.",
+    "kind": "technique",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1788272861538
+  },
+  {
+    "id": "sample-07",
+    "title": "Subset and set equality",
+    "createdAt": 1788394153846,
+    "body": "$A \\subseteq B$ means every $x \\in A$ is in $B$. $A = B$ iff $A \\subseteq B$ and $B \\subseteq A$ (double inclusion).",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1788394153846
+  },
+  {
+    "id": "sample-08",
+    "title": "De Morgan's laws (sets)",
+    "createdAt": 1788515446153,
+    "body": "$$(A \\cup B)^c = A^c \\cap B^c, \\qquad (A \\cap B)^c = A^c \\cup B^c.$$ More generally, $\\left(\\bigcup_{i \\in I} A_i\\right)^c = \\bigcap_{i \\in I} A_i^c$.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1788515446153
+  },
+  {
+    "id": "sample-09",
+    "title": "Power set",
+    "createdAt": 1788636738461,
+    "body": "$\\mathcal{P}(A) = \\{ S : S \\subseteq A \\}$. If $|A| = n$ then $|\\mathcal{P}(A)| = 2^n$. Note $\\emptyset \\in \\mathcal{P}(A)$ and $A \\in \\mathcal{P}(A)$.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1788636738461
+  },
+  {
+    "id": "sample-10",
+    "title": "Cartesian product",
+    "createdAt": 1788758030769,
+    "body": "$A \\times B = \\{ (a, b) : a \\in A,\\ b \\in B \\}$, and $|A \\times B| = |A|\\,|B|$ for finite sets. In general $A \\times B \\neq B \\times A$.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1788758030769
+  },
+  {
+    "id": "sample-11",
+    "title": "Indexed union of intervals",
+    "createdAt": 1788879323076,
+    "body": "Find $\\bigcup_{n=1}^{\\infty} \\left[\\frac{1}{n}, 2 - \\frac{1}{n}\\right]$. Answer: $(0, 2)$. Each point of $(0,2)$ lies in some interval, and $0$ and $2$ lie in none.",
+    "kind": "problem",
+    "tags": [],
+    "trippedUp": true,
+    "updatedAt": 1788879323076
+  },
+  {
+    "id": "sample-12",
+    "title": "Relation and its properties",
+    "createdAt": 1789000615384,
+    "body": "A relation $R$ on $A$ is a subset of $A \\times A$. Reflexive: $aRa$ for all $a$. Symmetric: $aRb \\Rightarrow bRa$. Transitive: $aRb$ and $bRc \\Rightarrow aRc$. Antisymmetric: $aRb$ and $bRa \\Rightarrow a = b$.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1789000615384
+  },
+  {
+    "id": "sample-13",
+    "title": "Equivalence relation and classes",
+    "createdAt": 1789121907692,
+    "body": "An equivalence relation is reflexive, symmetric and transitive. The class of $a$ is $[a] = \\{ x \\in A : x R a \\}$. Two classes are equal or disjoint.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1789121907692
+  },
+  {
+    "id": "sample-14",
+    "title": "Equivalence relations give partitions",
+    "createdAt": 1789243199999,
+    "body": "The equivalence classes of an equivalence relation on $A$ partition $A$; conversely every partition of $A$ comes from exactly one equivalence relation.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1789243199999
+  },
+  {
+    "id": "sample-15",
+    "title": "Partial order",
+    "createdAt": 1789364492307,
+    "body": "A relation that is reflexive, antisymmetric and transitive, e.g. $\\subseteq$ on $\\mathcal{P}(A)$, or divisibility $\\mid$ on $\\mathbb{N}$. Total if every two elements are comparable.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1789364492307
+  },
+  {
+    "id": "sample-16",
+    "title": "Function, image and preimage",
+    "createdAt": 1789485784615,
+    "body": "$f : A \\to B$ assigns each $a \\in A$ exactly one $f(a) \\in B$. Image: $f(S) = \\{ f(s) : s \\in S \\}$. Preimage: $f^{-1}(T) = \\{ a \\in A : f(a) \\in T \\}$ (defined even if $f$ has no inverse).",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": true,
+    "updatedAt": 1789485784615
+  },
+  {
+    "id": "sample-17",
+    "title": "Injective, surjective, bijective",
+    "createdAt": 1789607076923,
+    "body": "Injective: $f(a_1) = f(a_2) \\Rightarrow a_1 = a_2$. Surjective: for every $b \\in B$ there is $a$ with $f(a) = b$. Bijective: both; exactly then $f$ has an inverse $f^{-1} : B \\to A$.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1789607076923
+  },
+  {
+    "id": "sample-18",
+    "title": "Compositions of injections and surjections",
+    "createdAt": 1789728369230,
+    "body": "If $f$ and $g$ are injective, so is $g \\circ f$; same for surjective. If $g \\circ f$ is injective then $f$ is injective; if $g \\circ f$ is surjective then $g$ is surjective.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": true,
+    "updatedAt": 1789728369230
+  },
+  {
+    "id": "sample-19",
+    "title": "Image of an intersection",
+    "createdAt": 1789849661538,
+    "body": "Show $f(A \\cap B) \\subseteq f(A) \\cap f(B)$, with equality when $f$ is injective. Counterexample to equality: $f(x) = x^2$, $A = \\{-1\\}$, $B = \\{1\\}$.",
+    "kind": "problem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1789849661538
+  },
+  {
+    "id": "sample-20",
+    "title": "Principle of mathematical induction",
+    "createdAt": 1789970953846,
+    "body": "If $P(1)$ holds and $P(k) \\Rightarrow P(k+1)$ for every $k \\geq 1$, then $P(n)$ holds for all $n \\in \\mathbb{N}$.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1789970953846
+  },
+  {
+    "id": "sample-21",
+    "title": "Strong induction",
+    "createdAt": 1790092246153,
+    "body": "Inductive step assumes $P(1), \\dots, P(k)$ all hold, not just $P(k)$. Use when $P(k+1)$ depends on earlier cases, e.g. every $n \\geq 2$ is a product of primes.",
+    "kind": "technique",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1790092246153
+  },
+  {
+    "id": "sample-22",
+    "title": "Sum of the first n odd numbers",
+    "createdAt": 1790213538461,
+    "body": "Prove by induction: $$1 + 3 + 5 + \\cdots + (2n - 1) = n^2.$$ Step: $n^2 + (2(n+1) - 1) = n^2 + 2n + 1 = (n+1)^2$.",
+    "kind": "problem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1790213538461
+  },
+  {
+    "id": "sample-23",
+    "title": "Sum of squares",
+    "createdAt": 1790334830769,
+    "body": "$$\\sum_{i=1}^{n} i^2 = \\frac{n(n+1)(2n+1)}{6}.$$ Step: add $(n+1)^2$ and factor out $\\frac{n+1}{6}$ to get $\\frac{(n+1)(n+2)(2n+3)}{6}$.",
+    "kind": "problem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1790334830769
+  },
+  {
+    "id": "sample-24",
+    "title": "Well-ordering principle",
+    "createdAt": 1790456123076,
+    "body": "Every nonempty subset of $\\mathbb{N}$ has a least element. Equivalent to induction; used for minimal counterexample arguments.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1790456123076
+  },
+  {
+    "id": "sample-25",
+    "title": "Divisibility",
+    "createdAt": 1790577415384,
+    "body": "$a \\mid b$ means $b = ak$ for some integer $k$. If $a \\mid b$ and $a \\mid c$ then $a \\mid (bx + cy)$ for all integers $x, y$.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1790577415384
+  },
+  {
+    "id": "sample-26",
+    "title": "Division algorithm",
+    "createdAt": 1790698707692,
+    "body": "For integers $a$ and $b > 0$ there are unique $q, r$ with $a = bq + r$ and $0 \\leq r < b$.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1790698707692
+  },
+  {
+    "id": "sample-27",
+    "title": "Bezout's identity",
+    "createdAt": 1790819999999,
+    "body": "For integers $a, b$ not both $0$, there are integers $x, y$ with $ax + by = \\gcd(a, b)$; and $\\gcd(a,b)$ is the smallest positive integer of this form.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": true,
+    "updatedAt": 1790819999999
+  },
+  {
+    "id": "sample-28",
+    "title": "Euclidean algorithm",
+    "createdAt": 1790941292307,
+    "body": "$\\gcd(a, b) = \\gcd(b, a \\bmod b)$, repeated until the remainder is $0$. Run it backwards to find Bezout's $x$ and $y$. Example: $\\gcd(252, 198) = 18$.",
+    "kind": "technique",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1790941292307
+  },
+  {
+    "id": "sample-29",
+    "title": "Euclid's lemma",
+    "createdAt": 1791062584615,
+    "body": "If $p$ is prime and $p \\mid ab$, then $p \\mid a$ or $p \\mid b$. Fails for non-primes: $6 \\mid 2 \\cdot 3$.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1791062584615
+  },
+  {
+    "id": "sample-30",
+    "title": "Fundamental theorem of arithmetic",
+    "createdAt": 1791183876923,
+    "body": "Every integer $n \\geq 2$ is a product of primes, uniquely up to order: $n = p_1^{e_1} p_2^{e_2} \\cdots p_k^{e_k}$.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1791183876923
+  },
+  {
+    "id": "sample-31",
+    "title": "Congruence modulo n",
+    "createdAt": 1791305169230,
+    "body": "$a \\equiv b \\pmod{n}$ means $n \\mid (a - b)$. It is an equivalence relation, and respects $+$ and $\\cdot$: if $a \\equiv b$ and $c \\equiv d$ then $a + c \\equiv b + d$ and $ac \\equiv bd \\pmod n$.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1791305169230
+  },
+  {
+    "id": "sample-32",
+    "title": "Fermat's little theorem",
+    "createdAt": 1791426461538,
+    "body": "If $p$ is prime and $p \\nmid a$, then $a^{p-1} \\equiv 1 \\pmod{p}$. For any $a$: $a^p \\equiv a \\pmod p$.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1791426461538
+  },
+  {
+    "id": "sample-33",
+    "title": "Same cardinality; countable",
+    "createdAt": 1791547753846,
+    "body": "$|A| = |B|$ if there is a bijection $A \\to B$. $A$ is countably infinite if $|A| = |\\mathbb{N}|$; countable if finite or countably infinite.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1791547753846
+  },
+  {
+    "id": "sample-34",
+    "title": "The rationals are countable",
+    "createdAt": 1791669046153,
+    "body": "$\\mathbb{Z}$ and $\\mathbb{Q}$ are countable; so is a countable union of countable sets, and $\\mathbb{N} \\times \\mathbb{N}$ (list by diagonals).",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1791669046153
+  },
+  {
+    "id": "sample-35",
+    "title": "Cantor's diagonal argument",
+    "createdAt": 1791790338461,
+    "body": "$(0, 1)$ is uncountable: given any list $x_1, x_2, \\dots$ of decimals, build $y$ whose $n$-th digit differs from that of $x_n$ (avoid $0$ and $9$); then $y$ is not on the list.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": true,
+    "updatedAt": 1791790338461
+  },
+  {
+    "id": "sample-36",
+    "title": "Cantor's theorem",
+    "createdAt": 1791911630769,
+    "body": "For every set $A$, $|A| < |\\mathcal{P}(A)|$. Proof: for any $f : A \\to \\mathcal{P}(A)$, the set $S = \\{ a \\in A : a \\notin f(a) \\}$ is not in the image of $f$.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1791911630769
+  },
+  {
+    "id": "sample-37",
+    "title": "Schroeder-Bernstein",
+    "createdAt": 1792032923076,
+    "body": "If there are injections $A \\to B$ and $B \\to A$, then $|A| = |B|$. Lets you avoid building a bijection directly, e.g. $|[0,1]| = |(0,1)|$.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1792032923076
+  },
+  {
+    "id": "sample-38",
+    "title": "Limit of a sequence",
+    "createdAt": 1792154215384,
+    "body": "$a_n \\to L$ if for every $\\varepsilon > 0$ there is $N$ such that $n > N \\Rightarrow |a_n - L| < \\varepsilon$. Pick $N$ in terms of $\\varepsilon$; work backwards from $|a_n - L| < \\varepsilon$ on scratch paper.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": true,
+    "updatedAt": 1792154215384
+  },
+  {
+    "id": "sample-39",
+    "title": "Epsilon-N proof",
+    "createdAt": 1792275507692,
+    "body": "Show $\\frac{3n + 1}{n + 2} \\to 3$. $$\\left| \\frac{3n+1}{n+2} - 3 \\right| = \\frac{5}{n+2} < \\frac{5}{n} < \\varepsilon \\quad \\text{when } n > \\frac{5}{\\varepsilon}.$$",
+    "kind": "problem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1792275507692
+  },
+  {
+    "id": "sample-40",
+    "title": "Big O notation",
+    "createdAt": 1792396799999,
+    "body": "$f(n) = O(g(n))$ if there are $C > 0$ and $n_0$ with $|f(n)| \\leq C\\,|g(n)|$ for all $n \\geq n_0$. If $\\lim_{n\\to\\infty} f(n)/g(n)$ exists and is finite, then $f = O(g)$.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1792396799999
+  },
+  {
+    "id": "sample-41",
+    "title": "Group",
+    "createdAt": 1792518092307,
+    "body": "A set $G$ with an operation $\\ast$ that is associative, has an identity $e$, and gives every $g$ an inverse $g^{-1}$. Abelian if also $a \\ast b = b \\ast a$.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1792518092307
+  },
+  {
+    "id": "sample-42",
+    "title": "Subgroup test",
+    "createdAt": 1792639384615,
+    "body": "A nonempty $H \\subseteq G$ is a subgroup iff $a, b \\in H \\Rightarrow ab^{-1} \\in H$.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1792639384615
+  },
+  {
+    "id": "sample-43",
+    "title": "Lagrange's theorem",
+    "createdAt": 1792760676923,
+    "body": "If $H$ is a subgroup of a finite group $G$, then $|H|$ divides $|G|$. Hence the order of every element divides $|G|$.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1792760676923
+  },
+  {
+    "id": "sample-44",
+    "title": "Ideal",
+    "createdAt": 1792881969230,
+    "body": "A subset $I$ of a ring $R$ that is an additive subgroup and absorbs multiplication: $r \\in R,\\ a \\in I \\Rightarrow ra \\in I$ and $ar \\in I$. Then $R/I$ is a ring.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": true,
+    "updatedAt": 1792881969230
+  },
+  {
+    "id": "sample-45",
+    "title": "Integral domain and field",
+    "createdAt": 1793003261538,
+    "body": "Integral domain: commutative ring with $1 \\neq 0$ and no zero divisors ($ab = 0 \\Rightarrow a = 0$ or $b = 0$). Field: every nonzero element has a multiplicative inverse. $\\mathbb{Z}_n$ is a field iff $n$ is prime.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1793003261538
+  },
+  {
+    "id": "sample-46",
+    "title": "Subspace test",
+    "createdAt": 1793124553846,
+    "body": "$W \\subseteq V$ is a subspace iff $0 \\in W$ and $W$ is closed under addition and scalar multiplication: $u, w \\in W,\\ c \\in \\mathbb{F} \\Rightarrow u + cw \\in W$.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1793124553846
+  },
+  {
+    "id": "sample-47",
+    "title": "Linear independence, span, basis",
+    "createdAt": 1793245846153,
+    "body": "$v_1, \\dots, v_k$ are independent if $c_1 v_1 + \\cdots + c_k v_k = 0$ forces every $c_i = 0$. A basis is an independent spanning set; every basis of $V$ has $\\dim V$ vectors.",
+    "kind": "definition",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1793245846153
+  },
+  {
+    "id": "sample-48",
+    "title": "Rank-nullity theorem",
+    "createdAt": 1793367138461,
+    "body": "For a linear map $T : V \\to W$ with $V$ finite-dimensional, $$\\dim V = \\dim \\ker T + \\dim \\operatorname{im} T = \\operatorname{nullity}(T) + \\operatorname{rank}(T).$$",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1793367138461
+  },
+  {
+    "id": "sample-49",
+    "title": "Binomial theorem",
+    "createdAt": 1793488430769,
+    "body": "$$(x + y)^n = \\sum_{k=0}^{n} \\binom{n}{k} x^{n-k} y^k, \\qquad \\binom{n}{k} = \\frac{n!}{k!\\,(n-k)!}.$$ Pascal: $\\binom{n}{k} = \\binom{n-1}{k-1} + \\binom{n-1}{k}$.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1793488430769
+  },
+  {
+    "id": "sample-50",
+    "title": "Pigeonhole principle",
+    "createdAt": 1793609723076,
+    "body": "If $n + 1$ objects go into $n$ boxes, some box holds at least two. General: $N$ objects in $k$ boxes put at least $\\lceil N/k \\rceil$ in some box.",
+    "kind": "theorem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1793609723076
+  },
+  {
+    "id": "sample-51",
+    "title": "Long display: triangle inequality chain",
+    "createdAt": 1793731015384,
+    "body": "For sequences $a_n \\to L$ and $b_n \\to M$: $$|(a_n + b_n) - (L + M)| \\leq |a_n - L| + |b_n - M| < \\frac{\\varepsilon}{2} + \\frac{\\varepsilon}{2} = \\varepsilon$$ once $n > \\max(N_1, N_2)$.",
+    "kind": "problem",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1793731015384
+  },
+  {
+    "id": "sample-52",
+    "title": "Exam reminder",
+    "createdAt": 1793852307692,
+    "body": "Write the definition before using it. State which proof method you are using in the first line.",
+    "kind": "other",
+    "tags": [],
+    "trippedUp": false,
+    "updatedAt": 1793852307692
+  }
+]

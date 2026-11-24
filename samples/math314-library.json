@@ -1,0 +1,52 @@
+[
+  {
+    "id": "75c7b02a-ac38-4dc3-bc25-d672520c4694",
+    "title": "Limits can be used to find g for f = O(g(n)",
+    "createdAt": 1793220427605,
+    "body": "Can be proved using definition of a limit. Epsilon-Delta formulation. \nA ring is a set $R$ with two binary operations, $+$ and $\\cdot$, such that for all sum $a,b,c \\in R$:\n1. $(R,+)$ is an abelian group: associative, identity $0$, inverses $-a$, commutative.\n2. Multiplication is associative: $(ab)c = a(bc)$.\n3. Distributivity: \\[a(b+c) = ab + ac, \\qquad (a+b)c = ac + bc\\]\nNo multiplicative identity required; multiplication need not commute. With a $1$: unital ring.\n",
+    "kind": "theorem",
+    "tags": ["Big O Notation", "Complexity", "Functions"],
+    "trippedUp": false,
+    "updatedAt": 1793326545600
+  },
+  {
+    "id": "f8907d0f-274c-43d8-9762-f40d1600bdf0",
+    "title": "Union & Intersections of infinitely Nested Sets",
+    "createdAt": 1793220318927,
+    "body": "Use limits to guess the answer and then prove by double inclusion",
+    "kind": "technique",
+    "tags": ["Nested Sets", "Sets"],
+    "trippedUp": false,
+    "updatedAt": 1793220420605
+  },
+  {
+    "id": "c8cbdbe5-242e-4948-a566-915d12f43c18",
+    "title": "Quotient Ring",
+    "createdAt": 1793169268814,
+    "body": "\nA quotient ring is a ring obtained from another ring by declaring certain elements to be indistinguishable, then defining addition and multiplication on the resulting equivalence classes.",
+    "kind": "definition",
+    "tags": ["Abstract Algebra", "Quotient Ring", "ring", "abstract algebra"],
+    "trippedUp": false,
+    "updatedAt": 1793169891934
+  },
+  {
+    "id": "6d26dc71-bd75-4742-9bef-87a42928ae5e",
+    "title": "Definition of a Ring",
+    "createdAt": 1791715572239,
+    "body": "A ring is a set $R$ with two binary operations, $+$ and $\\cdot$, such that for all sum $a,b,c \\in R$:\n1. $(R,+)$ is an abelian group: associative, identity $0$, inverses $-a$, commutative.\n2. Multiplication is associative: $(ab)c = a(bc)$.\n3. Distributivity: \\[a(b+c) = ab + ac, \\qquad (a+b)c = ac + bc\\]\nNo multiplicative identity required; multiplication need not commute. With a $1$: unital ring.",
+    "kind": "definition",
+    "tags": ["abstract algebra", "rings", "algebraic structures", "axioms"],
+    "trippedUp": true,
+    "updatedAt": 1791716546492
+  },
+  {
+    "id": "3788ca63-7e67-4c48-b8df-2326f3c2fa09",
+    "title": "Dimension of a sum of subspaces",
+    "createdAt": 1791714968195,
+    "body": "Let $U$ and $W$ be finite-dimensional subspaces of a vector space $V$. Then sum\n\n$$\n\\dim(U+W)=\\dim U+\\dim W-\\dim(U\\cap W).\n$$\n\nIn particular,\n\n$$\n\\dim(U+W)\\leq \\dim U+\\dim W.\n$$\n\nEquality holds if and only if $U\\cap W=\\{0\\}$.",
+    "kind": "theorem",
+    "tags": ["linear algebra", "dimension", "subspaces"],
+    "trippedUp": false,
+    "updatedAt": 1791716536735
+  }
+]
