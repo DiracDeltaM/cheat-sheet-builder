@@ -8,12 +8,16 @@ import {
   deleteSheet,
   isExamDate,
   loadSheets,
+  offSheet,
   parseSheets,
   saveSheets,
   sheetProblem,
+  swapBlocks,
   updateSheet,
   withNeed,
   withFontSize,
+  type BlockValueAtBuild,
+  type CutEntry,
   type Needs,
   type SheetBuild,
   type SheetState,
@@ -51,6 +55,7 @@ function aBuild(candidateIds: string[], blockIds = candidateIds): SheetBuild {
     needs: {},
     fontSize: null,
     flaggedIds: [],
+    swaps: [],
   };
 }
 
@@ -136,6 +141,7 @@ describe("building", () => {
       needs: {},
       fontSize: 10,
       flaggedIds: [],
+      swaps: [],
     });
   });
 
@@ -220,6 +226,79 @@ describe("need", () => {
   });
 });
 
+describe("swapping by hand", () => {
+  const pool = [block("a"), block("b"), block("c"), block("d")];
+  const valueAt = (blockId: string, value: number): BlockValueAtBuild => ({
+    blockId,
+    value,
+    need: "normal",
+    unknown: true,
+    spike: 0.5,
+  });
+  const cutFor = (blockId: string, value: number): CutEntry => ({
+    ...valueAt(blockId, value),
+    reason: "lower value",
+  });
+  const cut = [cutFor("c", 0.3), cutFor("d", 0.2)];
+  const built = buildSheet(midterm, pool, { blockIds: ["a", "b"], cut }, 1);
+  const onSheet = (sheet: typeof built) => builtBlocks(sheet.build!, pool).map((b) => b.id);
+
+  it("puts a cut block on in place of a kept one, and lists the kept one as swapped out", () => {
+    const swapped = swapBlocks(built, "c", valueAt("a", 0.5));
+    expect(onSheet(swapped)).toEqual(["b", "c"]);
+    expect(offSheet(swapped.build!)).toEqual([
+      cutFor("d", 0.2),
+      { ...valueAt("a", 0.5), reason: "swapped out", swappedFor: "c" },
+    ]);
+  });
+
+  it("restores the build exactly when a block is swapped straight back", () => {
+    const swapped = swapBlocks(built, "c", valueAt("a", 0.5));
+    const back = swapBlocks(swapped, "a", valueAt("c", 0.3));
+    expect(back.build).toEqual(built.build);
+  });
+
+  it("turns a chain of swaps into one, keeping each block's original reason", () => {
+    const first = swapBlocks(built, "c", valueAt("a", 0.5));
+    const chained = swapBlocks(first, "d", valueAt("c", 0.3));
+    expect(onSheet(chained)).toEqual(["b", "d"]);
+    expect(chained.build!.swaps).toEqual([{ swapIn: "d", swapOut: valueAt("a", 0.5) }]);
+    expect(offSheet(chained.build!)).toEqual([
+      cutFor("c", 0.3),
+      { ...valueAt("a", 0.5), reason: "swapped out", swappedFor: "d" },
+    ]);
+  });
+
+  it("ignores a swap that doesn't take a block off the sheet for one on it", () => {
+    expect(swapBlocks(built, "a", valueAt("b", 0.5))).toBe(built);
+    expect(swapBlocks(built, "c", valueAt("d", 0.2))).toBe(built);
+    expect(swapBlocks(midterm, "c", valueAt("a", 0.5))).toBe(midterm);
+  });
+
+  it("keeps swaps through a reload, and drops ones that no longer fit the build", () => {
+    const store = fakeStore();
+    const swapped = swapBlocks(built, "c", valueAt("a", 0.5));
+    saveSheets({ sheets: [swapped], activeId: "m3" }, store);
+    expect(loadSheets(store).sheets[0]).toEqual(swapped);
+
+    const bad = [
+      { swapIn: "a", swapOut: valueAt("b", 0.5) },
+      { swapIn: "c", swapOut: "b" },
+      { swapIn: "d", swapOut: valueAt("b", 0.5) },
+      { swapIn: "c", swapOut: valueAt("b", 0.5) },
+    ];
+    const raw = JSON.stringify({ sheets: [{ ...built, build: { ...built.build, swaps: bad } }] });
+    expect(parseSheets(raw).sheets[0].build!.swaps).toEqual([
+      { swapIn: "d", swapOut: valueAt("b", 0.5) },
+    ]);
+  });
+
+  it("starts with no swaps after a rebuild", () => {
+    const swapped = swapBlocks(built, "c", valueAt("a", 0.5));
+    expect(buildSheet(swapped, pool, { blockIds: ["a", "b"], cut }, 2).build!.swaps).toEqual([]);
+  });
+});
+
 describe("updating and deleting", () => {
   const state: SheetState = { sheets: [midterm, final], activeId: "m3" };
 
@@ -273,6 +352,7 @@ describe("saving and loading", () => {
       needs: { a: "high" },
       fontSize: null,
       flaggedIds: null,
+      swaps: [],
     });
   });
 

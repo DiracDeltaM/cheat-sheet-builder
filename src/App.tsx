@@ -23,15 +23,19 @@ import {
   changesSinceBuild,
   createSheet,
   deleteSheet,
+  offSheet,
+  onSheetIds,
   saveSheets,
+  swapBlocks,
   updateSheet,
   withFontSize,
   withNeed,
+  type BlockValueAtBuild,
   type Sheet,
   type SheetChange,
   type SheetState,
 } from "./sheets";
-import { buildLayout, chooseBlocks } from "./sheetBuild";
+import { buildLayout, chooseBlocks, swapOptions } from "./sheetBuild";
 import { SheetScreen } from "./SheetScreen";
 import {
   EMPTY_SHEET_SETTINGS,
@@ -189,6 +193,31 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
         setBuilding(false);
       }
     }
+  }
+
+  /**
+   * The blocks on the open sheet whose removal makes room for a cut one. Measures
+   * them now, at the sheet's current layout, since the sheet shows current text.
+   */
+  function swapOptionsFor(swapIn: string): BlockValueAtBuild[] {
+    const build = activeSheet?.build;
+    if (activeSheet === null || build == null) return [];
+    const measured = new Set([...onSheetIds(build), swapIn]);
+    const layout = buildLayout(activeSheet);
+    const { blockHeights, headingHeight } = measureBlocks(
+      blocks.filter((block) => measured.has(block.id)),
+      layout,
+    );
+    return swapOptions({
+      sheet: activeSheet,
+      build,
+      blocks,
+      views: loadViewLog(),
+      swapIn,
+      blockHeights,
+      headingHeight,
+      layout,
+    });
   }
 
   function changeHeadingOverride(blockId: string, override: HeadingOverride | undefined) {
@@ -360,6 +389,7 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
                   <SheetBuildStatus
                     builtAt={activeSheet.build.builtAt}
                     changes={changesSinceBuild(activeSheet.build, sheetCandidates, activeSheet)}
+                    swaps={activeSheet.build.swaps.length}
                     building={building}
                     onRebuild={build}
                   />
@@ -374,7 +404,14 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
                     }
                     onOpenLibrary={() => setTab("library")}
                   />
-                  <CutList cut={activeSheet.build.cut} blocks={blocks} />
+                  <CutList
+                    entries={offSheet(activeSheet.build)}
+                    blocks={blocks}
+                    swapOptionsFor={swapOptionsFor}
+                    onSwap={(swapIn, swapOut) =>
+                      changeActiveSheet((sheet) => swapBlocks(sheet, swapIn, swapOut))
+                    }
+                  />
                 </>
               )}
             </>
@@ -388,6 +425,8 @@ interface SheetBuildStatusProps {
   builtAt: number;
   /** What the build used that is different now. */
   changes: SheetChange[];
+  /** How many swaps were made by hand since the build; rebuilding undoes them. */
+  swaps: number;
   /** True while a build is running. */
   building: boolean;
   onRebuild: () => void;
@@ -401,7 +440,7 @@ const CHANGE_MESSAGES: Record<SheetChange, string> = {
 };
 
 /** When the open sheet was built, and what has changed since. */
-function SheetBuildStatus({ builtAt, changes, building, onRebuild }: SheetBuildStatusProps) {
+function SheetBuildStatus({ builtAt, changes, swaps, building, onRebuild }: SheetBuildStatusProps) {
   const changed = changes.length > 0;
   const when = new Date(builtAt).toLocaleString(undefined, {
     month: "short",
@@ -416,6 +455,8 @@ function SheetBuildStatus({ builtAt, changes, building, onRebuild }: SheetBuildS
         {changed
           ? ` ${changes.map((change) => CHANGE_MESSAGES[change]).join(" ")} Rebuild to use them.`
           : " It stays as it is until you build it again."}
+        {swaps > 0 &&
+          ` You swapped ${swaps === 1 ? "1 block" : `${swaps} blocks`} by hand; rebuilding undoes ${swaps === 1 ? "that swap" : "those swaps"}.`}
       </span>
       <button className={changed ? "primary" : undefined} onClick={onRebuild} disabled={building}>
         {building ? "Building…" : "Rebuild"}

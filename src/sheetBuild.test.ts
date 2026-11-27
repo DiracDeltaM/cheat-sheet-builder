@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Block } from "./block";
 import { DEFAULT_FONT_PT } from "./layout";
-import { buildLayout, chooseBlocks } from "./sheetBuild";
-import { createSheet, withFontSize, withNeed } from "./sheets";
+import { buildLayout, chooseBlocks, swapOptions } from "./sheetBuild";
+import { buildSheet, createSheet, withFontSize, withNeed } from "./sheets";
 import { EMPTY_SHEET_SETTINGS } from "./sheetSettings";
 
 function block(id: string, changes: Partial<Block> = {}): Block {
@@ -71,5 +71,60 @@ describe("chooseBlocks", () => {
     const result = choose(withNeed(withNeed(sheet, "c", "low"), "a", "normal"), flagged);
     expect(result.blockIds).toContain("c");
     expect(result.cut).toHaveLength(1);
+  });
+});
+
+describe("swapOptions", () => {
+  // Six 900-high blocks fill one column each, "s" (90 high) shares f's column,
+  // and the cut "g" (950 high) needs a column of its own.
+  const tall = ["a", "b", "c", "d", "e", "f"].map((id) => block(id));
+  const pool = [...tall, block("s"), block("g")];
+  const heights = new Map([
+    ...tall.map((b): [string, number] => [b.id, 900]),
+    ["s", 90],
+    ["g", 950],
+  ]);
+  const built = buildSheet(
+    withNeed(sheet, "d", "low"),
+    pool,
+    {
+      blockIds: ["a", "b", "c", "d", "e", "f", "s"],
+      cut: [
+        {
+          blockId: "g",
+          reason: "lower value",
+          value: 0.6,
+          need: "normal",
+          unknown: true,
+          spike: 0.5,
+        },
+      ],
+    },
+    now,
+  );
+  const options = swapOptions({
+    sheet: built,
+    build: built.build!,
+    blocks: pool,
+    views: [],
+    swapIn: "g",
+    blockHeights: heights,
+    headingHeight: 12,
+    layout: buildLayout(built),
+  });
+
+  it("offers only blocks whose removal makes room, lowest value first", () => {
+    // Taking "s" off frees no column, so it isn't offered.
+    expect(options.map((option) => option.blockId)).toEqual(["d", "a", "b", "c", "e", "f"]);
+  });
+
+  it("gives each option its value at the build", () => {
+    expect(options[0]).toEqual({
+      blockId: "d",
+      need: "low",
+      unknown: true,
+      spike: 0.5,
+      value: expect.closeTo(0.5 * (1 - Math.exp(-1.1)), 6),
+    });
   });
 });

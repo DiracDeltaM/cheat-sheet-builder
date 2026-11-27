@@ -1,6 +1,7 @@
+import { useState } from "react";
 import type { Block } from "./block";
 import type { CutReason } from "./select";
-import type { CutEntry } from "./sheets";
+import type { BlockValueAtBuild, OffSheetEntry } from "./sheets";
 
 const REASONS: Record<CutReason, string> = {
   "lower value": "Worth less for its space than the blocks kept.",
@@ -9,8 +10,8 @@ const REASONS: Record<CutReason, string> = {
   "too tall": "Too tall to fit on the sheet even alone.",
 };
 
-/** The numbers behind a cut block's value, so a surprising cut can be traced to its cause. */
-function valueParts(entry: CutEntry, block: Block): string {
+/** The numbers behind a block's value, so a surprising cut can be traced to its cause. */
+function valueParts(entry: BlockValueAtBuild, block: Block): string {
   const views = entry.unknown
     ? "no views counted yet (unknown)"
     : entry.spike === 0
@@ -19,25 +20,39 @@ function valueParts(entry: CutEntry, block: Block): string {
   return `Value ${entry.value.toFixed(2)}: need ${entry.need} · ${views} · ${block.kind}`;
 }
 
+const titleOf = (block: Block | undefined) => block?.title || "(untitled)";
+
 interface CutListProps {
-  cut: CutEntry[];
+  entries: OffSheetEntry[];
   /** Every block, to look up the cut ones; a block deleted since the build is left out. */
   blocks: Block[];
+  /** The blocks on the sheet whose removal makes room for this one, lowest value first. */
+  swapOptionsFor: (blockId: string) => BlockValueAtBuild[];
+  onSwap: (swapIn: string, swapOut: BlockValueAtBuild) => void;
 }
 
-/** What the last build left off the sheet, and why. */
-export function CutList({ cut, blocks }: CutListProps) {
+/** What is off the sheet and why, with a way to swap a block on by hand. */
+export function CutList({ entries, blocks, swapOptionsFor, onSwap }: CutListProps) {
+  const [picking, setPicking] = useState<{
+    blockId: string;
+    options: BlockValueAtBuild[];
+  } | null>(null);
   const byId = new Map(blocks.map((block) => [block.id, block]));
-  const entries = cut.flatMap((entry) => {
+  const shown = entries.flatMap((entry) => {
     const block = byId.get(entry.blockId);
     return block ? [{ entry, block }] : [];
   });
-  if (entries.length === 0) return null;
-  const flaggedCut = entries.filter(({ entry }) => entry.reason === "flagged overflow").length;
+  if (shown.length === 0) return null;
+  const flaggedCut = shown.filter(({ entry }) => entry.reason === "flagged overflow").length;
+
+  function swap(swapIn: string, swapOut: BlockValueAtBuild) {
+    setPicking(null);
+    onSwap(swapIn, swapOut);
+  }
 
   return (
     <section className="cut-list" aria-label="Cut from the sheet">
-      <h2>Cut ({entries.length}): what didn't make it, and why</h2>
+      <h2>Cut ({shown.length}): what didn't make it, and why</h2>
       {flaggedCut > 0 && (
         <p className="banner" role="alert">
           {flaggedCut === 1
@@ -47,12 +62,60 @@ export function CutList({ cut, blocks }: CutListProps) {
         </p>
       )}
       <ul>
-        {entries.map(({ entry, block }) => (
+        {shown.map(({ entry, block }) => (
           <li key={entry.blockId}>
-            <span className="block-title">{block.title || "(untitled)"}</span>
-            <span>{REASONS[entry.reason]}</span>
-            {entry.reason !== "too tall" && (
-              <span className="hint">{valueParts(entry, block)}</span>
+            <div className="cut-entry">
+              <div className="cut-entry-text">
+                <span className="block-title">{titleOf(block)}</span>
+                <span>
+                  {entry.reason === "swapped out"
+                    ? `Swapped out by you for "${titleOf(byId.get(entry.swappedFor))}".`
+                    : REASONS[entry.reason]}
+                </span>
+                {entry.reason !== "too tall" && (
+                  <span className="hint">{valueParts(entry, block)}</span>
+                )}
+              </div>
+              {entry.reason !== "too tall" && picking?.blockId !== entry.blockId && (
+                <button
+                  onClick={() =>
+                    setPicking({ blockId: entry.blockId, options: swapOptionsFor(entry.blockId) })
+                  }
+                >
+                  Swap for…
+                </button>
+              )}
+            </div>
+            {picking?.blockId === entry.blockId && (
+              <div className="swap-picker" role="group" aria-label={`Swap ${titleOf(block)} for…`}>
+                {picking.options.length === 0 ? (
+                  <p>No single block on the sheet makes room for this one.</p>
+                ) : (
+                  <>
+                    <p>
+                      Replace which? Blocks on the sheet whose removal makes room for this one,
+                      lowest value first. Lasts until you rebuild.
+                    </p>
+                    <ul>
+                      {picking.options.map((option) => {
+                        const optionBlock = byId.get(option.blockId);
+                        return (
+                          <li key={option.blockId}>
+                            <span className="swap-option-text">
+                              <span className="block-title">{titleOf(optionBlock)}</span>
+                              {optionBlock && (
+                                <span className="hint">{valueParts(option, optionBlock)}</span>
+                              )}
+                            </span>
+                            <button onClick={() => swap(entry.blockId, option)}>Replace</button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                )}
+                <button onClick={() => setPicking(null)}>Cancel</button>
+              </div>
             )}
           </li>
         ))}

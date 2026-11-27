@@ -12,16 +12,34 @@ export const NEED_LEVELS: readonly NeedLevel[] = ["low", "normal", "high"];
 /** Need by block id. Blocks at normal aren't listed, so only the exceptions are stored. */
 export type Needs = Record<string, NeedLevel>;
 
-/** A block a build left off the sheet, why, and the value it had then. */
-export interface CutEntry {
+/** A block's value at a build, and the parts it came from. */
+export interface BlockValueAtBuild {
   blockId: string;
-  reason: CutReason;
   value: number;
   need: NeedLevel;
   /** True if no view counted, so its spike was the "unknown" placeholder. */
   unknown: boolean;
   spike: number;
 }
+
+/** A block a build left off the sheet, why, and the value it had then. */
+export interface CutEntry extends BlockValueAtBuild {
+  reason: CutReason;
+}
+
+/**
+ * One swap by hand: a cut block put on the sheet in place of a kept one. It lasts
+ * until the next build, which chooses from scratch.
+ */
+export interface Swap {
+  swapIn: string;
+  /** The block taken off, with its value at the build, for the cut list. */
+  swapOut: BlockValueAtBuild;
+}
+
+/** A block off the sheet: cut by the build, or swapped out by hand. */
+export type OffSheetEntry =
+  CutEntry | (BlockValueAtBuild & { reason: "swapped out"; swappedFor: string });
 
 /**
  * What one press of Build decided. The sheet shows these blocks, with their
@@ -44,6 +62,11 @@ export interface SheetBuild {
    * changed since; null for builds from before this was saved.
    */
   flaggedIds: string[] | null;
+  /**
+   * Swaps made by hand since the build. `blockIds` and `cut` stay as the build
+   * chose, so swapping a block back restores its original reason.
+   */
+  swaps: Swap[];
 }
 
 /** A sheet for one exam, with its own headings, libraries and build. */
@@ -143,22 +166,44 @@ function readFontSize(raw: unknown): number | null {
 
 const CUT_REASONS: readonly CutReason[] = ["too tall", "flagged overflow", "lower value"];
 
+function readValueAtBuild(raw: unknown): BlockValueAtBuild | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { blockId, value, need, unknown, spike } = raw as Record<string, unknown>;
+  if (typeof blockId !== "string") return null;
+  return {
+    blockId,
+    value: typeof value === "number" ? value : 0,
+    need: need === "low" || need === "high" ? need : "normal",
+    unknown: unknown === true,
+    spike: typeof spike === "number" ? spike : 0,
+  };
+}
+
 function readCut(raw: unknown): CutEntry[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((item): CutEntry[] => {
+    const entry = readValueAtBuild(item);
+    const { reason } = item as Record<string, unknown>;
+    if (entry === null || !CUT_REASONS.includes(reason as CutReason)) return [];
+    return [{ ...entry, reason: reason as CutReason }];
+  });
+}
+
+/** The swaps that still make sense for this build: each takes a cut block for a chosen one, once. */
+function readSwaps(raw: unknown, blockIds: string[], cut: CutEntry[]): Swap[] {
+  if (!Array.isArray(raw)) return [];
+  const chosen = new Set(blockIds);
+  const cutIds = new Set(cut.map((entry) => entry.blockId));
+  const used = new Set<string>();
+  return raw.flatMap((item): Swap[] => {
     if (typeof item !== "object" || item === null) return [];
-    const { blockId, reason, value, need, unknown, spike } = item as Record<string, unknown>;
-    if (typeof blockId !== "string" || !CUT_REASONS.includes(reason as CutReason)) return [];
-    return [
-      {
-        blockId,
-        reason: reason as CutReason,
-        value: typeof value === "number" ? value : 0,
-        need: need === "low" || need === "high" ? need : "normal",
-        unknown: unknown === true,
-        spike: typeof spike === "number" ? spike : 0,
-      },
-    ];
+    const { swapIn } = item as Record<string, unknown>;
+    const swapOut = readValueAtBuild((item as Record<string, unknown>).swapOut);
+    if (typeof swapIn !== "string" || swapOut === null) return [];
+    if (!cutIds.has(swapIn) || !chosen.has(swapOut.blockId)) return [];
+    if (used.has(swapIn) || used.has(swapOut.blockId)) return [];
+    used.add(swapIn).add(swapOut.blockId);
+    return [{ swapIn, swapOut }];
   });
 }
 
@@ -166,22 +211,23 @@ const readIds = (raw: unknown[]) => raw.filter((id): id is string => typeof id =
 
 function readBuild(raw: unknown): SheetBuild | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const { builtAt, candidateIds, blockIds, cut, needs, fontSize, flaggedIds } = raw as Record<
-    string,
-    unknown
-  >;
+  const { builtAt, candidateIds, blockIds, cut, needs, fontSize, flaggedIds, swaps } =
+    raw as Record<string, unknown>;
   if (typeof builtAt !== "number" || !Number.isFinite(builtAt) || !Array.isArray(blockIds)) {
     return null;
   }
+  const chosenIds = readIds(blockIds);
+  const cutEntries = readCut(cut);
   return {
     builtAt,
     // Builds from before the selection put every candidate on the sheet.
     candidateIds: readIds(Array.isArray(candidateIds) ? candidateIds : blockIds),
-    blockIds: readIds(blockIds),
-    cut: readCut(cut),
+    blockIds: chosenIds,
+    cut: cutEntries,
     needs: readNeeds(needs),
     fontSize: readFontSize(fontSize),
     flaggedIds: Array.isArray(flaggedIds) ? readIds(flaggedIds) : null,
+    swaps: readSwaps(swaps, chosenIds, cutEntries),
   };
 }
 
@@ -292,14 +338,60 @@ export function buildSheet(
       needs: { ...sheet.needs },
       fontSize: sheet.fontSize,
       flaggedIds: flaggedIdsOf(candidates),
+      swaps: [],
     },
   };
 }
 
+/** The ids on the sheet: the build's choice, with the swaps made since. */
+export function onSheetIds(build: SheetBuild): string[] {
+  const swappedOut = new Set(build.swaps.map((swap) => swap.swapOut.blockId));
+  return [
+    ...build.blockIds.filter((id) => !swappedOut.has(id)),
+    ...build.swaps.map((swap) => swap.swapIn),
+  ];
+}
+
+/** What is off the sheet and why: the build's cut list without blocks swapped on, then blocks swapped off. */
+export function offSheet(build: SheetBuild): OffSheetEntry[] {
+  const swappedIn = new Set(build.swaps.map((swap) => swap.swapIn));
+  return [
+    ...build.cut.filter((entry) => !swappedIn.has(entry.blockId)),
+    ...build.swaps.map((swap): OffSheetEntry => ({
+      ...swap.swapOut,
+      reason: "swapped out",
+      swappedFor: swap.swapIn,
+    })),
+  ];
+}
+
+/**
+ * Puts a block that is off the sheet on it, in place of one that is on it, until
+ * the next build. Swaps are kept as pairs measured from the build's own choice:
+ * swapping straight back removes the pair, and a chain (X in for Y, then Z in
+ * for X) becomes one pair (Z in for Y). Anything else leaves the sheet as it is.
+ */
+export function swapBlocks(sheet: Sheet, swapIn: string, swapOut: BlockValueAtBuild): Sheet {
+  const build = sheet.build;
+  if (build === null) return sheet;
+  const onSheet = new Set(onSheetIds(build));
+  const offIds = new Set(offSheet(build).map((entry) => entry.blockId));
+  if (!offIds.has(swapIn) || !onSheet.has(swapOut.blockId)) return sheet;
+  // The swap that took `swapIn` off, and the one that put `swapOut` on, if any.
+  const tookOff = build.swaps.find((swap) => swap.swapOut.blockId === swapIn);
+  const putOn = build.swaps.find((swap) => swap.swapIn === swapOut.blockId);
+  const others = build.swaps.filter((swap) => swap !== tookOff && swap !== putOn);
+  const swaps =
+    tookOff !== undefined && tookOff === putOn
+      ? others
+      : [...others, { swapIn: tookOff?.swapIn ?? swapIn, swapOut: putOn?.swapOut ?? swapOut }];
+  return { ...sheet, build: { ...build, swaps } };
+}
+
 /** The built blocks that still exist, in the pool's order (so groups keep oldest first). */
 export function builtBlocks(build: SheetBuild, blocks: Block[]): Block[] {
-  const chosen = new Set(build.blockIds);
-  return blocks.filter((block) => chosen.has(block.id));
+  const onSheet = new Set(onSheetIds(build));
+  return blocks.filter((block) => onSheet.has(block.id));
 }
 
 const flaggedIdsOf = (blocks: Block[]) =>
