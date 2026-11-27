@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Block } from "./block";
 import { DEFAULT_FONT_PT } from "./layout";
-import { buildLayout, chooseBlocks, swapOptions } from "./sheetBuild";
-import { buildSheet, createSheet, withFontSize, withNeed } from "./sheets";
+import { buildLayout, chooseBlocks, putOnFit, swapOptions } from "./sheetBuild";
+import { buildSheet, createSheet, takeOffSheet, withFontSize, withNeed } from "./sheets";
 import { EMPTY_SHEET_SETTINGS } from "./sheetSettings";
 
 function block(id: string, changes: Partial<Block> = {}): Block {
@@ -107,7 +107,7 @@ describe("swapOptions", () => {
     build: built.build!,
     blocks: pool,
     views: [],
-    swapIn: "g",
+    blockId: "g",
     blockHeights: heights,
     headingHeight: 12,
     layout: buildLayout(built),
@@ -126,5 +126,65 @@ describe("swapOptions", () => {
       spike: 0.5,
       value: expect.closeTo(0.5 * (1 - Math.exp(-1.1)), 6),
     });
+  });
+});
+
+describe("putOnFit", () => {
+  // Twelve 490-high blocks fill the six columns two to a column (12 + 490 + 490 = 992
+  // of 1008), and the cut "x" (600 high) needs a column with room for it.
+  const pairs = Array.from({ length: 12 }, (_, index) => block(`p${index + 1}`));
+  const pool = [...pairs, block("x"), block("huge")];
+  const heights = new Map<string, number>([
+    ...pairs.map((b): [string, number] => [b.id, 490]),
+    ["x", 600],
+    ["huge", 1000],
+  ]);
+  const built = buildSheet(
+    sheet,
+    pool,
+    {
+      blockIds: pairs.map((b) => b.id),
+      cut: [
+        {
+          blockId: "x",
+          reason: "lower value",
+          value: 0.6,
+          need: "normal",
+          unknown: true,
+          spike: 0.5,
+        },
+      ],
+    },
+    now,
+  );
+  const fitOf = (forSheet: typeof built, blockId = "x") =>
+    putOnFit({
+      sheet: forSheet,
+      build: forSheet.build!,
+      blocks: pool,
+      blockId,
+      blockHeights: heights,
+      headingHeight: 12,
+      layout: buildLayout(forSheet),
+    });
+  const takeOff = (forSheet: typeof built, blockId: string) =>
+    takeOffSheet(forSheet, { blockId, value: 0.5, need: "normal", unknown: true, spike: 0.5 });
+  // At the default 7pt, a line is 7 × 96/72 × 1.2 = 11.2 pixels.
+  const LINE_PX = 7 * (96 / 72) * 1.2;
+
+  it("estimates how short of room a block is, from the space left in the last column", () => {
+    // x spills (600 high) with 1008 - 992 = 16 left at the bottom of the last column.
+    expect(fitOf(built)).toEqual({ fits: false, linesShort: Math.ceil((600 - 16) / LINE_PX) });
+  });
+
+  it("needs two blocks taken off where one isn't enough", () => {
+    const oneOff = takeOff(built, "p1");
+    // The last column now holds one block (12 + 490 = 502), leaving 506: x is 94 pixels short.
+    expect(fitOf(oneOff)).toEqual({ fits: false, linesShort: Math.ceil((600 - 506) / LINE_PX) });
+    expect(fitOf(takeOff(oneOff, "p2"))).toEqual({ fits: true });
+  });
+
+  it("says when a block is taller than a column", () => {
+    expect(fitOf(built, "huge")).toEqual({ fits: false, linesShort: null });
   });
 });

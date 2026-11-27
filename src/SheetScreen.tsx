@@ -45,6 +45,8 @@ interface SheetScreenProps {
   headingOverrides: Record<string, HeadingOverride>;
   /** `undefined` puts the block back under its automatic heading. */
   onHeadingOverrideChange: (blockId: string, override: HeadingOverride | undefined) => void;
+  /** Takes a block off the sheet until the next build. */
+  onTakeOff: (blockId: string) => void;
   /** The font size the user set, or null to let the sheet size itself. */
   manualFontSize: number | null;
   onManualFontSizeChange: (fontSize: number | null) => void;
@@ -61,6 +63,7 @@ export function SheetScreen({
   blocks,
   headingOverrides,
   onHeadingOverrideChange,
+  onTakeOff,
   manualFontSize,
   onManualFontSizeChange,
   onOpenLibrary,
@@ -149,6 +152,14 @@ export function SheetScreen({
     );
   }
 
+  function takeOff(block: Block) {
+    onTakeOff(block.id);
+    setPicking(null);
+    setLastChange(
+      `"${block.title || "(untitled)"}" is off the sheet until you rebuild; it's in the cut list below.`,
+    );
+  }
+
   // The picker shows tags in the spelling the sheet uses, and what the automatic rule would pick.
   const pickedBlock = useMemo(() => {
     if (picking === null) return null;
@@ -208,8 +219,8 @@ export function SheetScreen({
         </button>
       </div>
       <p className="hint sheet-print-hint">
-        Click a block to change the heading it sits under. In the print dialog, choose "Save as PDF"
-        to get a file, and turn off headers and footers.
+        Click a block to change the heading it sits under, or to take it off the sheet. In the print
+        dialog, choose "Save as PDF" to get a file, and turn off headers and footers.
       </p>
       <p className="sheet-change" aria-live="polite">
         {lastChange}
@@ -248,6 +259,7 @@ export function SheetScreen({
             override={headingOverrides[picking.blockId]}
             style={{ top: picking.top, left: picking.left, width: PICKER_WIDTH_PX }}
             onChoose={(override) => chooseHeading(pickedBlock.block, override)}
+            onTakeOff={() => takeOff(pickedBlock.block)}
             onClose={() => setPicking(null)}
           />
         )}

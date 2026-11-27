@@ -23,10 +23,13 @@ import {
   changesSinceBuild,
   createSheet,
   deleteSheet,
+  handChangeCount,
   offSheet,
   onSheetIds,
+  putOnSheet,
   saveSheets,
   swapBlocks,
+  takeOffSheet,
   updateSheet,
   withFontSize,
   withNeed,
@@ -35,7 +38,7 @@ import {
   type SheetChange,
   type SheetState,
 } from "./sheets";
-import { buildLayout, chooseBlocks, swapOptions } from "./sheetBuild";
+import { buildLayout, chooseBlocks, swapOptions, valueAtBuild } from "./sheetBuild";
 import { SheetScreen } from "./SheetScreen";
 import {
   EMPTY_SHEET_SETTINGS,
@@ -45,6 +48,7 @@ import {
   type SheetSettings,
 } from "./sheetSettings";
 import { saveBlocks, type LoadResult } from "./storage";
+import { usePutOnFits } from "./usePutOnFits";
 import { loadViewLog } from "./viewLog";
 
 type SaveStatus = { kind: "idle" } | { kind: "saved" } | { kind: "failed"; message: string };
@@ -77,6 +81,7 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
   ).filter((id) => libraries.some((library) => library.id === id));
   // The blocks a build would choose from now; the sheet shows only what was built.
   const sheetCandidates = blocksInLibraries(blocks, libraries, sheetLibraryIds);
+  const putOnFitFor = usePutOnFits(activeSheet, blocks, tab === "sheet");
 
   /** Runs the saves and shows whether they worked. */
   function saving(save: () => void) {
@@ -199,10 +204,10 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
    * The blocks on the open sheet whose removal makes room for a cut one. Measures
    * them now, at the sheet's current layout, since the sheet shows current text.
    */
-  function swapOptionsFor(swapIn: string): BlockValueAtBuild[] {
+  function swapOptionsFor(blockId: string): BlockValueAtBuild[] {
     const build = activeSheet?.build;
     if (activeSheet === null || build == null) return [];
-    const measured = new Set([...onSheetIds(build), swapIn]);
+    const measured = new Set([...onSheetIds(build), blockId]);
     const layout = buildLayout(activeSheet);
     const { blockHeights, headingHeight } = measureBlocks(
       blocks.filter((block) => measured.has(block.id)),
@@ -213,11 +218,23 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
       build,
       blocks,
       views: loadViewLog(),
-      swapIn,
+      blockId,
       blockHeights,
       headingHeight,
       layout,
     });
+  }
+
+  /** Takes a block off the open sheet until the next build, keeping its value at the build for the cut list. */
+  function takeOff(blockId: string) {
+    const block = blocks.find((candidate) => candidate.id === blockId);
+    if (block === undefined) return;
+    const views = loadViewLog();
+    changeActiveSheet((sheet) =>
+      sheet.build === null
+        ? sheet
+        : takeOffSheet(sheet, valueAtBuild(sheet, sheet.build, block, views)),
+    );
   }
 
   function changeHeadingOverride(blockId: string, override: HeadingOverride | undefined) {
@@ -389,7 +406,7 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
                   <SheetBuildStatus
                     builtAt={activeSheet.build.builtAt}
                     changes={changesSinceBuild(activeSheet.build, sheetCandidates, activeSheet)}
-                    swaps={activeSheet.build.swaps.length}
+                    handChanges={handChangeCount(activeSheet.build)}
                     building={building}
                     onRebuild={build}
                   />
@@ -398,6 +415,7 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
                     blocks={builtBlocks(activeSheet.build, blocks)}
                     headingOverrides={activeSheet.headingOverrides}
                     onHeadingOverrideChange={changeHeadingOverride}
+                    onTakeOff={takeOff}
                     manualFontSize={activeSheet.fontSize}
                     onManualFontSizeChange={(fontSize) =>
                       changeActiveSheet((sheet) => withFontSize(sheet, fontSize))
@@ -407,6 +425,8 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
                   <CutList
                     entries={offSheet(activeSheet.build)}
                     blocks={blocks}
+                    fitFor={putOnFitFor}
+                    onPutOn={(blockId) => changeActiveSheet((sheet) => putOnSheet(sheet, blockId))}
                     swapOptionsFor={swapOptionsFor}
                     onSwap={(swapIn, swapOut) =>
                       changeActiveSheet((sheet) => swapBlocks(sheet, swapIn, swapOut))
@@ -425,8 +445,8 @@ interface SheetBuildStatusProps {
   builtAt: number;
   /** What the build used that is different now. */
   changes: SheetChange[];
-  /** How many swaps were made by hand since the build; rebuilding undoes them. */
-  swaps: number;
+  /** How many blocks were put on or taken off by hand since the build; rebuilding undoes them. */
+  handChanges: number;
   /** True while a build is running. */
   building: boolean;
   onRebuild: () => void;
@@ -440,7 +460,13 @@ const CHANGE_MESSAGES: Record<SheetChange, string> = {
 };
 
 /** When the open sheet was built, and what has changed since. */
-function SheetBuildStatus({ builtAt, changes, swaps, building, onRebuild }: SheetBuildStatusProps) {
+function SheetBuildStatus({
+  builtAt,
+  changes,
+  handChanges,
+  building,
+  onRebuild,
+}: SheetBuildStatusProps) {
   const changed = changes.length > 0;
   const when = new Date(builtAt).toLocaleString(undefined, {
     month: "short",
@@ -455,8 +481,8 @@ function SheetBuildStatus({ builtAt, changes, swaps, building, onRebuild }: Shee
         {changed
           ? ` ${changes.map((change) => CHANGE_MESSAGES[change]).join(" ")} Rebuild to use them.`
           : " It stays as it is until you build it again."}
-        {swaps > 0 &&
-          ` You swapped ${swaps === 1 ? "1 block" : `${swaps} blocks`} by hand; rebuilding undoes ${swaps === 1 ? "that swap" : "those swaps"}.`}
+        {handChanges > 0 &&
+          ` You put on or took off ${handChanges === 1 ? "1 block" : `${handChanges} blocks`} by hand; rebuilding undoes ${handChanges === 1 ? "that" : "those changes"}.`}
       </span>
       <button className={changed ? "primary" : undefined} onClick={onRebuild} disabled={building}>
         {building ? "Building…" : "Rebuild"}

@@ -8,7 +8,7 @@ import {
   SIDES,
   type SheetLayout,
 } from "./layout";
-import { packColumns } from "./pack";
+import { packColumns, type Packing } from "./pack";
 import { selectBlocks, type Candidate } from "./select";
 import {
   needOf,
@@ -45,11 +45,29 @@ export interface ChooseInput {
 
 const COLUMN_HEIGHT_PX = COLUMN_HEIGHT * PIXELS_PER_INCH;
 
+/** Pixels per point: CSS has 96 pixels and 72 points to the inch. */
+const PIXELS_PER_POINT = PIXELS_PER_INCH / 72;
+/** The sheet's line height, as a multiple of its font size (`.sheet-area` in style.css). */
+const SHEET_LINE_HEIGHT = 1.2;
+
 /**
- * Whether these blocks fit on both sides at this layout, grouped under the
- * sheet's headings and packed by the real packer. `blocks` must be in the pool's
- * order, as the sheet draws them.
+ * These blocks on both sides at this layout, grouped under the sheet's headings
+ * and packed by the real packer. `blocks` must be in the pool's order, as the
+ * sheet draws them.
  */
+function packOnSheet(
+  blocks: Block[],
+  sheet: Sheet,
+  blockHeights: Map<string, number>,
+  headingHeight: number,
+  layout: SheetLayout,
+): Packing {
+  const groups = groupByTag(blocks, sheet.headingOverrides);
+  const heightOf = (block: Block) => blockHeights.get(block.id) ?? 0;
+  const columnCount = layout.columnsPerSide * SIDES;
+  return packColumns(groups, heightOf, headingHeight, COLUMN_HEIGHT_PX, columnCount);
+}
+
 function fitsOnSheet(
   blocks: Block[],
   sheet: Sheet,
@@ -57,13 +75,7 @@ function fitsOnSheet(
   headingHeight: number,
   layout: SheetLayout,
 ): boolean {
-  const groups = groupByTag(blocks, sheet.headingOverrides);
-  const heightOf = (block: Block) => blockHeights.get(block.id) ?? 0;
-  const columnCount = layout.columnsPerSide * SIDES;
-  return (
-    packColumns(groups, heightOf, headingHeight, COLUMN_HEIGHT_PX, columnCount).overflow.length ===
-    0
-  );
+  return packOnSheet(blocks, sheet, blockHeights, headingHeight, layout).overflow.length === 0;
 }
 
 /**
@@ -120,14 +132,14 @@ export function chooseBlocks(input: ChooseInput): ChosenBlocks {
   };
 }
 
-export interface SwapInput {
+/** A block off the sheet to put on it, and the sheet as it is now. */
+export interface PutOnInput {
   sheet: Sheet;
   build: SheetBuild;
   /** Every block, in the pool's order; blocks deleted since the build are simply absent. */
   blocks: Block[];
-  views: ViewEntry[];
   /** The block to put on the sheet. */
-  swapIn: string;
+  blockId: string;
   /** Heights now, at the sheet's current layout, since the sheet shows the current text. */
   blockHeights: Map<string, number>;
   headingHeight: number;
@@ -135,16 +147,69 @@ export interface SwapInput {
 }
 
 /**
- * The blocks on the sheet whose removal makes room for `swapIn`, checked with
+ * Whether a block fits on the sheet now. When it doesn't, `linesShort` is about
+ * how many lines too little room there is, or null if it is taller than a column.
+ */
+export type PutOnFit = { fits: true } | { fits: false; linesShort: number | null };
+
+/**
+ * Whether `blockId` fits on the sheet as it is now, checked with the real
+ * packer, and if not, about how short of room it is: the height of the blocks
+ * that spill past the last column, less the space left at the bottom of that
+ * column. Only an estimate, since space freed earlier in the sheet can stay
+ * stuck at the bottom of a column (Madhav's point, 2026-11-27).
+ */
+export function putOnFit(input: PutOnInput): PutOnFit {
+  const { sheet, build, blocks, blockId, blockHeights, headingHeight, layout } = input;
+  const onSheet = new Set([...onSheetIds(build), blockId]);
+  const packing = packOnSheet(
+    blocks.filter((block) => onSheet.has(block.id)),
+    sheet,
+    blockHeights,
+    headingHeight,
+    layout,
+  );
+  if (packing.overflow.length === 0) return { fits: true };
+  if (packing.overflow.some((entry) => entry.reason === "taller than a column")) {
+    return { fits: false, linesShort: null };
+  }
+  const spilled = packing.overflow.reduce(
+    (sum, entry) => sum + (blockHeights.get(entry.block.id) ?? 0),
+    0,
+  );
+  const lastColumnUsed = packing.usedHeights[layout.columnsPerSide * SIDES - 1] ?? 0;
+  const shortPx = spilled - (COLUMN_HEIGHT_PX - lastColumnUsed);
+  const linePx = layout.fontSize * PIXELS_PER_POINT * SHEET_LINE_HEIGHT;
+  return { fits: false, linesShort: Math.max(1, Math.ceil(shortPx / linePx)) };
+}
+
+/** A block's value at the build: the need levels it used, and views up to it. */
+export function valueAtBuild(
+  sheet: Sheet,
+  build: SheetBuild,
+  block: Block,
+  views: ViewEntry[],
+): BlockValueAtBuild {
+  const need = needOf(build.needs, block.id);
+  const { value, unknown, spike } = valueOf(block, need, views, sheet.examDate, build.builtAt);
+  return { blockId: block.id, value, need, unknown, spike };
+}
+
+export interface SwapInput extends PutOnInput {
+  views: ViewEntry[];
+}
+
+/**
+ * The blocks on the sheet whose removal makes room for `blockId`, checked with
  * the real packer, lowest value first. Values are the build's own: views up to
  * the build and the need levels it used, so nothing since shifts them.
  */
 export function swapOptions(input: SwapInput): BlockValueAtBuild[] {
-  const { sheet, build, blocks, views, swapIn, blockHeights, headingHeight, layout } = input;
+  const { sheet, build, blocks, views, blockId, blockHeights, headingHeight, layout } = input;
   const onSheet = new Set(onSheetIds(build));
   const fitsWithout = (out: Block) =>
     fitsOnSheet(
-      blocks.filter((block) => block.id === swapIn || (onSheet.has(block.id) && block !== out)),
+      blocks.filter((block) => block.id === blockId || (onSheet.has(block.id) && block !== out)),
       sheet,
       blockHeights,
       headingHeight,
@@ -152,10 +217,6 @@ export function swapOptions(input: SwapInput): BlockValueAtBuild[] {
     );
   return blocks
     .filter((block) => onSheet.has(block.id) && fitsWithout(block))
-    .map((block): BlockValueAtBuild => {
-      const need = needOf(build.needs, block.id);
-      const { value, unknown, spike } = valueOf(block, need, views, sheet.examDate, build.builtAt);
-      return { blockId: block.id, value, need, unknown, spike };
-    })
+    .map((block) => valueAtBuild(sheet, build, block, views))
     .sort((a, b) => a.value - b.value);
 }

@@ -15,12 +15,15 @@ interface HeadingPickerProps {
   override: HeadingOverride | undefined;
   style: CSSProperties;
   onChoose: (override: HeadingOverride | undefined) => void;
+  /** Takes the block off the sheet until the next build; given only for a built sheet. */
+  onTakeOff?: () => void;
   onClose: () => void;
 }
 
 /**
  * A small panel for choosing the heading one block sits under on the sheet:
- * the automatic one, any of the block's tags, none, or one the user types.
+ * the automatic one, any of the block's tags, none, or one the user types. It
+ * can also take the block off the sheet.
  */
 export function HeadingPicker({
   block,
@@ -28,6 +31,7 @@ export function HeadingPicker({
   override,
   style,
   onChoose,
+  onTakeOff,
   onClose,
 }: HeadingPickerProps) {
   const [typed, setTyped] = useState("");
@@ -105,9 +109,10 @@ export function HeadingPicker({
         <button type="submit">Use</button>
       </form>
       {typedError && <p className="error heading-picker-error">{typedError}</p>}
-      <button className="heading-picker-close" onClick={onClose}>
-        Close
-      </button>
+      <div className="heading-picker-footer">
+        <button onClick={onClose}>Close</button>
+        {onTakeOff && <button onClick={onTakeOff}>Take off sheet</button>}
+      </div>
     </div>
   );
 }
