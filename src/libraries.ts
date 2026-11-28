@@ -184,3 +184,51 @@ export function loadLibraries(blocks: Block[], store: KeyValueStore = localStora
 export function saveLibraries(state: LibraryState, store: KeyValueStore = localStorage): void {
   store.setItem(LIBRARIES_KEY, JSON.stringify(state));
 }
+
+/** What deleting a library would do to its blocks. */
+export interface DeletionImpact {
+  /** Blocks in no other library: deleted with it. */
+  onlyHere: string[];
+  /** Blocks also in another library: they stay there. */
+  shared: string[];
+  /** The other libraries that hold the shared blocks. */
+  sharedWith: string[];
+}
+
+export function deletionImpact(libraries: Library[], libraryId: string): DeletionImpact {
+  const library = libraries.find((candidate) => candidate.id === libraryId);
+  const others = libraries.filter((candidate) => candidate.id !== libraryId);
+  const elsewhere = new Set(others.flatMap((other) => other.blockIds));
+  const blockIds = library?.blockIds ?? [];
+  const shared = blockIds.filter((id) => elsewhere.has(id));
+  return {
+    onlyHere: blockIds.filter((id) => !elsewhere.has(id)),
+    shared,
+    sharedWith: others
+      .filter((other) => other.blockIds.some((id) => shared.includes(id)))
+      .map((other) => other.name),
+  };
+}
+
+/**
+ * Deletes the library and the blocks only it held; blocks also in another
+ * library stay there. If it was the open library, the first one left opens; if
+ * it was the last, a fresh, empty "My library" takes its place.
+ */
+export function deleteLibrary(
+  blocks: Block[],
+  state: LibraryState,
+  libraryId: string,
+  newId?: string,
+): { blocks: Block[]; libraryState: LibraryState } {
+  const gone = new Set(deletionImpact(state.libraries, libraryId).onlyHere);
+  const left = state.libraries.filter((library) => library.id !== libraryId);
+  const libraries = left.length > 0 ? left : [createLibrary(FIRST_LIBRARY_NAME, newId)];
+  const activeId = libraries.some((library) => library.id === state.activeId)
+    ? state.activeId
+    : libraries[0].id;
+  return {
+    blocks: blocks.filter((block) => !gone.has(block.id)),
+    libraryState: { libraries, activeId },
+  };
+}

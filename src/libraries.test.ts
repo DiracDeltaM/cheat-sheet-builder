@@ -5,6 +5,8 @@ import {
   FIRST_LIBRARY_NAME,
   blocksInLibraries,
   createLibrary,
+  deleteLibrary,
+  deletionImpact,
   libraryNameProblem,
   librariesWith,
   loadLibraries,
@@ -193,5 +195,51 @@ describe("review days", () => {
       ],
     });
     expect(parseLibraries(raw, []).libraries.map(reviewAfterDaysOf)).toEqual([7, 7, 7]);
+  });
+});
+
+describe("deleting a library", () => {
+  // "a" is shared by both libraries; "b" is only in Delete test, "c" only in My library.
+  const state = {
+    libraries: [
+      { id: "mine", name: "My library", blockIds: ["a", "c"] },
+      { id: "test", name: "Delete test", blockIds: ["a", "b"] },
+    ],
+    activeId: "test",
+  };
+
+  it("says which blocks would be deleted and which stay, and where", () => {
+    expect(deletionImpact(state.libraries, "test")).toEqual({
+      onlyHere: ["b"],
+      shared: ["a"],
+      sharedWith: ["My library"],
+    });
+  });
+
+  it("deletes the library and its only-here blocks, keeps shared ones, and opens what's left", () => {
+    const result = deleteLibrary(pool, state, "test");
+    expect(result.blocks.map((b) => b.id)).toEqual(["a", "c"]);
+    expect(result.libraryState).toEqual({
+      libraries: [{ id: "mine", name: "My library", blockIds: ["a", "c"] }],
+      activeId: "mine",
+    });
+  });
+
+  it("keeps the open library open when another one is deleted", () => {
+    const result = deleteLibrary(pool, { ...state, activeId: "mine" }, "test");
+    expect(result.libraryState.activeId).toBe("mine");
+  });
+
+  it("leaves a fresh, empty My library when the last one is deleted", () => {
+    const only = {
+      libraries: [{ id: "f", name: "Final", blockIds: ["a", "b", "c"] }],
+      activeId: "f",
+    };
+    const result = deleteLibrary(pool, only, "f", "fresh");
+    expect(result.blocks).toEqual([]);
+    expect(result.libraryState).toEqual({
+      libraries: [{ id: "fresh", name: FIRST_LIBRARY_NAME, blockIds: [] }],
+      activeId: "fresh",
+    });
   });
 });

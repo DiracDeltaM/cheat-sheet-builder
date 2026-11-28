@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { Block } from "./block";
 import {
   blocksInLibraries,
+  deleteLibrary,
+  deletionImpact,
   librariesWith,
   removeEverywhere,
   renameLibrary,
@@ -60,7 +62,8 @@ import {
   uploadLibraryName,
   type UploadTarget,
 } from "./upload";
-import { UploadPanel, type UploadState } from "./UploadPanel";
+import { Notice } from "./Notice";
+import { UploadPanel, type PendingUpload } from "./UploadPanel";
 import { useViewLog } from "./useViewLog";
 import { loadViewLog } from "./viewLog";
 
@@ -83,7 +86,9 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({ kind: "idle" });
   const [tab, setTab] = useState<Tab>("library");
   const [building, setBuilding] = useState(false);
-  const [upload, setUpload] = useState<UploadState | null>(null);
+  const [pendingUpload, setPendingUpload] = useState<PendingUpload | null>(null);
+  // What the last upload or library deletion did, until dismissed.
+  const [notice, setNotice] = useState<{ message: string; failed: boolean } | null>(null);
 
   const { libraries, activeId } = libraryState;
   const activeLibrary = libraries.find((library) => library.id === activeId) ?? libraries[0];
@@ -153,36 +158,56 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
 
   async function readUpload(file: File) {
     if (file.size > MAX_UPLOAD_BYTES) {
-      setUpload({
-        kind: "failed",
-        message: `${file.name} is too big to be a file of blocks. Nothing was added.`,
-      });
+      fail(`${file.name} is too big to be a file of blocks. Nothing was added.`);
       return;
     }
     let text: string;
     try {
       text = await file.text();
     } catch {
-      setUpload({ kind: "failed", message: `${file.name} couldn't be opened. Nothing was added.` });
+      fail(`${file.name} couldn't be opened. Nothing was added.`);
       return;
     }
     const result = readBlockFile(file.name, text);
-    setUpload(
-      result.ok
-        ? {
-            kind: "choosing",
-            file: result.file,
-            newLibraryName: uploadLibraryName(result.file.fileName, libraries),
-          }
-        : { kind: "failed", message: result.message },
-    );
+    if (!result.ok) {
+      fail(result.message);
+      return;
+    }
+    setNotice(null);
+    setPendingUpload({
+      file: result.file,
+      newLibraryName: uploadLibraryName(result.file.fileName, libraries),
+    });
+
+    function fail(message: string) {
+      setPendingUpload(null);
+      setNotice({ message, failed: true });
+    }
   }
 
   function finishUpload(target: UploadTarget) {
-    if (upload?.kind !== "choosing") return;
-    const result = applyUpload(blocks, libraryState, upload.file, target);
+    if (pendingUpload === null) return;
+    const result = applyUpload(blocks, libraryState, pendingUpload.file, target);
     commit(result.blocks, result.libraryState);
-    setUpload({ kind: "done", message: result.message });
+    setPendingUpload(null);
+    setNotice({ message: result.message, failed: false });
+  }
+
+  function deleteOpenLibrary() {
+    const { onlyHere } = deletionImpact(libraries, activeLibrary.id);
+    const result = deleteLibrary(blocks, libraryState, activeLibrary.id);
+    commit(result.blocks, result.libraryState);
+    const deleted =
+      onlyHere.length === 0
+        ? "no blocks were deleted"
+        : onlyHere.length === 1
+          ? "with the 1 block only in it"
+          : `with the ${onlyHere.length} blocks only in it`;
+    const replaced =
+      libraries.length === 1
+        ? ` An empty ${result.libraryState.libraries[0].name} takes its place.`
+        : "";
+    setNotice({ message: `${activeLibrary.name} deleted, ${deleted}.${replaced}`, failed: false });
   }
 
   function openLibrary(libraryId: string) {
@@ -347,6 +372,9 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
                 })
               }
               canExport={libraryBlocks.length > 0}
+              deletion={deletionImpact(libraries, activeLibrary.id)}
+              isLastLibrary={libraries.length === 1}
+              onDelete={deleteOpenLibrary}
               onExport={() =>
                 downloadText(exportFileName(activeLibrary.name), blockFileText(libraryBlocks))
               }
@@ -373,12 +401,19 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
 
         {/* The library stays mounted while hidden, so its search and selection survive a trip to the sheet. */}
         <div hidden={tab !== "library"}>
-          {upload && (
+          {pendingUpload && (
             <UploadPanel
-              state={upload}
+              pending={pendingUpload}
               openLibraryName={activeLibrary.name}
               onChoose={finishUpload}
-              onClose={() => setUpload(null)}
+              onCancel={() => setPendingUpload(null)}
+            />
+          )}
+          {notice && (
+            <Notice
+              message={notice.message}
+              failed={notice.failed}
+              onClose={() => setNotice(null)}
             />
           )}
           <LibraryScreen
