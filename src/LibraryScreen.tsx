@@ -3,8 +3,12 @@ import { BLOCK_KINDS, createBlock, type Block, type BlockKind } from "./block";
 import { BlockEditor } from "./BlockEditor";
 import { BlockRow } from "./BlockRow";
 import { EMPTY_FILTER, filterBlocks, type BlockFilter } from "./filter";
-import { librariesWith, type Library } from "./libraries";
+import { librariesWith, reviewAfterDaysOf, type Library } from "./libraries";
+import { dueForReview } from "./review";
+import { ReviewBanner } from "./ReviewBanner";
 import { libraryTags } from "./tags";
+import { useReviewSightings } from "./useReviewSightings";
+import type { ViewEntry } from "./viewLog";
 
 interface LibraryScreenProps {
   /** The open library's blocks. */
@@ -19,6 +23,10 @@ interface LibraryScreenProps {
   /** Takes the block out of the open library, or out of every library if `everywhere`. */
   onRemove: (blockId: string, everywhere: boolean) => void;
   onMembershipChange: (blockId: string, libraryId: string, member: boolean) => void;
+  /** The open library's review days, checked with `isReviewAfterDays`. */
+  onReviewDaysChange: (days: number) => void;
+  /** Every recorded view and sighting, to find the blocks due for review. */
+  views: ViewEntry[];
   /** False while another tab is in front. */
   shown: boolean;
 }
@@ -37,6 +45,8 @@ export function LibraryScreen({
   onUpdate,
   onRemove,
   onMembershipChange,
+  onReviewDaysChange,
+  views,
   shown,
 }: LibraryScreenProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -48,6 +58,9 @@ export function LibraryScreen({
     setNewBlockId(null);
   }
   const [filter, setFilter] = useState<BlockFilter>(EMPTY_FILTER);
+  // True while the list shows only the blocks due for review.
+  const [reviewing, setReviewing] = useState(false);
+  const rowRef = useReviewSightings(reviewing && shown);
 
   function addBlock() {
     const block = createBlock();
@@ -58,7 +71,12 @@ export function LibraryScreen({
   }
 
   const allTags = libraryTags(blocks);
-  const matchingIds = new Set(filterBlocks(blocks, filter).map((block) => block.id));
+  const reviewDays = reviewAfterDaysOf(library);
+  const due = dueForReview(blocks, views, reviewDays, Date.now());
+  const dueIds = new Set(due.map((block) => block.id));
+  const matchingIds = new Set(
+    filterBlocks(reviewing ? due : blocks, filter).map((block) => block.id),
+  );
   const selected = blocks.find((block) => block.id === selectedId) ?? null;
   // The block being edited stays visible even if an edit makes it stop matching the search.
   const visible = blocks
@@ -68,6 +86,15 @@ export function LibraryScreen({
 
   return (
     <>
+      {blocks.length > 0 && (
+        <ReviewBanner
+          dueCount={due.length}
+          days={reviewDays}
+          onDaysChange={onReviewDaysChange}
+          reviewing={reviewing}
+          onReviewingChange={setReviewing}
+        />
+      )}
       <section className="toolbar" aria-label="Find blocks">
         <button className="primary" onClick={addBlock}>
           + New block
@@ -130,6 +157,11 @@ export function LibraryScreen({
                 Add your first block
               </button>
             </div>
+          ) : visible.length === 0 && reviewing && dueIds.size === 0 ? (
+            <div className="empty">
+              <p>Every block here has been opened in the last {reviewDays} days.</p>
+              <button onClick={() => setReviewing(false)}>Show all blocks</button>
+            </div>
           ) : visible.length === 0 ? (
             <div className="empty">
               <p>No blocks match.</p>
@@ -139,7 +171,8 @@ export function LibraryScreen({
             <>
               {filtering && (
                 <p className="count">
-                  Showing {matchingIds.size} of {blocks.length} blocks
+                  Showing {matchingIds.size} of {reviewing ? dueIds.size : blocks.length} blocks
+                  {reviewing && " due for review"}
                 </p>
               )}
               <ul className="block-list">
@@ -149,6 +182,7 @@ export function LibraryScreen({
                     block={block}
                     selected={block.id === selectedId}
                     onSelect={() => select(block.id)}
+                    rowRef={reviewing ? rowRef(block.id) : undefined}
                   />
                 ))}
               </ul>

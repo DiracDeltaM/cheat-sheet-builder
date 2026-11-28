@@ -5,6 +5,7 @@ import {
   librariesWith,
   removeEverywhere,
   renameLibrary,
+  setReviewAfterDays,
   saveLibraries,
   setMembership,
   type Library,
@@ -49,6 +50,7 @@ import {
 } from "./sheetSettings";
 import { saveBlocks, type LoadResult } from "./storage";
 import { usePutOnFits } from "./usePutOnFits";
+import { useViewLog } from "./useViewLog";
 import { loadViewLog } from "./viewLog";
 
 type SaveStatus = { kind: "idle" } | { kind: "saved" } | { kind: "failed"; message: string };
@@ -82,6 +84,7 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
   // The blocks a build would choose from now; the sheet shows only what was built.
   const sheetCandidates = blocksInLibraries(blocks, libraries, sheetLibraryIds);
   const putOnFitFor = usePutOnFits(activeSheet, blocks, tab === "sheet");
+  const views = useViewLog();
 
   /** Runs the saves and shows whether they worked. */
   function saving(save: () => void) {
@@ -327,6 +330,7 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
             library={activeLibrary}
             libraries={libraries}
             shown={tab === "library"}
+            views={views}
             onAdd={addBlock}
             onUpdate={updateBlock}
             onRemove={removeBlock}
@@ -334,6 +338,12 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
               commitLibraries({
                 ...libraryState,
                 libraries: setMembership(libraries, libraryId, blockId, member),
+              })
+            }
+            onReviewDaysChange={(days) =>
+              commitLibraries({
+                ...libraryState,
+                libraries: setReviewAfterDays(libraries, activeLibrary.id, days),
               })
             }
           />

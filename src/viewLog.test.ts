@@ -6,6 +6,7 @@ import {
   isRealView,
   loadViewLog,
   parseViewLog,
+  sightingEntry,
   ViewClock,
   type ViewEntry,
 } from "./viewLog";
@@ -123,6 +124,16 @@ describe("the saved log", () => {
   it("drops unreadable entries and keeps the rest", () => {
     const raw = JSON.stringify([entry(), { blockId: 7 }, "nope", entry({ blockId: "b" })]);
     expect(parseViewLog(raw).map((view) => view.blockId)).toEqual(["a", "b"]);
+  });
+
+  it("reads sightings back as sightings, and views as views", () => {
+    const store = fakeStore();
+    appendView(entry({ blockId: "a" }), store);
+    appendView(sightingEntry("b", 0, 1200), store);
+    expect(loadViewLog(store).map((view) => [view.blockId, view.seenInReview])).toEqual([
+      ["a", undefined],
+      ["b", true],
+    ]);
   });
 
   it("gives an empty log for text that isn't a list", () => {

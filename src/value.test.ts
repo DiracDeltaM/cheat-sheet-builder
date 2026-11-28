@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Block } from "./block";
 import { burstsOf, daysBeforeExam, fade, isMeaningfulEdit, valueOf, VALUE_MODEL } from "./value";
-import type { ViewEntry } from "./viewLog";
+import { sightingEntry, type ViewEntry } from "./viewLog";
 
 const EXAM = "2026-12-05";
 /** Long after every view below, so nothing is excluded by the build time. */
@@ -162,5 +162,34 @@ describe("valueOf", () => {
   it("keeps kind's whole spread smaller than one extra open from the week before", () => {
     const kindSpread = VALUE_MODEL.kind.problem - VALUE_MODEL.kind.definition;
     expect(kindSpread).toBeLessThan(VALUE_MODEL.perExtraOpen * fade(7));
+  });
+});
+
+describe("seen in review", () => {
+  const seen = sightingEntry("a", dayBefore(3), dayBefore(3) + 1500);
+
+  it("reads a block seen in the review list, and never opened, as known", () => {
+    const result = valueOf(block(), "normal", [seen], EXAM, BUILT);
+    expect(result).toMatchObject({ unknown: false, skipped: true, spike: 0 });
+    expect(result.value).toBeLessThan(valueOf(block(), "normal", [], EXAM, BUILT).value);
+  });
+
+  it("lets counted views decide when there are any", () => {
+    const opened = [view(), view({ openedAt: dayBefore(1, 15) })];
+    expect(valueOf(block(), "normal", [seen, ...opened], EXAM, BUILT)).toEqual(
+      valueOf(block(), "normal", opened, EXAM, BUILT),
+    );
+  });
+
+  it("ignores a sighting after the build, and a sighting of another block", () => {
+    const after = valueOf(block(), "normal", [seen], EXAM, dayBefore(4));
+    const other = valueOf(block(), "normal", [{ ...seen, blockId: "b" }], EXAM, BUILT);
+    expect(after).toMatchObject({ unknown: true, skipped: false });
+    expect(other).toMatchObject({ unknown: true, skipped: false });
+  });
+
+  it("never makes a burst, however long the row was on screen", () => {
+    const long = sightingEntry("a", dayBefore(1), dayBefore(1) + 10 * 60 * SECOND);
+    expect(burstsOf("a", [long], EXAM, BUILT)).toEqual([]);
   });
 });

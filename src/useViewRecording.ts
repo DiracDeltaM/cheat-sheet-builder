@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Block } from "./block";
-import { appendView, editDistance, isRealView, ViewClock, type ChangedField } from "./viewLog";
+import { recordView } from "./useViewLog";
+import { editDistance, isRealView, ViewClock, type ChangedField } from "./viewLog";
 
 const INPUT_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel", "scroll", "touchstart"];
 
@@ -48,13 +49,7 @@ export function useViewRecording(block: Block, shown: boolean, created: boolean)
         editDistance: editDistance(blockText(before), blockText(after)),
         changed: changedFields(before, after),
       };
-      if (!isRealView(entry)) return;
-      try {
-        appendView(entry);
-      } catch (error) {
-        // Losing one view is better than interrupting the user over it.
-        console.warn("Couldn't save a view of this block:", error);
-      }
+      if (isRealView(entry)) recordView(entry);
     }
 
     const onInput = () => clock.input(Date.now());

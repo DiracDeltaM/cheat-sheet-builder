@@ -18,7 +18,7 @@ const legacySheet = loadSheetSettings();
 
 declare global {
   interface Window {
-    /** Prints the recorded views of blocks as a table, newest last. */
+    /** Prints the recorded views of blocks, and sightings in the review list, as a table, newest last. */
     viewLog: () => void;
   }
 }
@@ -39,6 +39,7 @@ window.viewLog = () => {
       lengthBefore: view.lengthBefore,
       editDistance: view.editDistance,
       changed: view.changed.join(", "),
+      "seen in review": view.seenInReview === true,
     })),
   );
 };

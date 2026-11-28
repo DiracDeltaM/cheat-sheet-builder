@@ -19,6 +19,8 @@ export interface BlockValueAtBuild {
   need: NeedLevel;
   /** True if no view counted, so its spike was the "unknown" placeholder. */
   unknown: boolean;
+  /** Present if no view counted but the block was seen in the review list, so it was read as known. */
+  skipped?: true;
   spike: number;
 }
 
@@ -159,13 +161,14 @@ const CUT_REASONS: readonly CutReason[] = ["too tall", "flagged overflow", "lowe
 
 function readValueAtBuild(raw: unknown): BlockValueAtBuild | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const { blockId, value, need, unknown, spike } = raw as Record<string, unknown>;
+  const { blockId, value, need, unknown, skipped, spike } = raw as Record<string, unknown>;
   if (typeof blockId !== "string") return null;
   return {
     blockId,
     value: typeof value === "number" ? value : 0,
     need: need === "low" || need === "high" ? need : "normal",
     unknown: unknown === true,
+    ...(skipped === true && { skipped: true }),
     spike: typeof spike === "number" ? spike : 0,
   };
 }

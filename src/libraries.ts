@@ -1,4 +1,5 @@
 import type { Block } from "./block";
+import { DEFAULT_REVIEW_AFTER_DAYS, isReviewAfterDays } from "./review";
 import type { KeyValueStore } from "./storage";
 
 /**
@@ -11,6 +12,8 @@ export interface Library {
   name: string;
   /** Ids of the blocks in this library. */
   blockIds: string[];
+  /** Days without opening before a block is due for review; absent until the user changes it. */
+  reviewAfterDays?: number;
 }
 
 export interface LibraryState {
@@ -66,7 +69,7 @@ function readLibraries(raw: string | null): Library[] {
   const seenIds = new Set<string>();
   for (const item of parsed.libraries as unknown[]) {
     if (typeof item !== "object" || item === null) continue;
-    const { id, name, blockIds } = item as Record<string, unknown>;
+    const { id, name, blockIds, reviewAfterDays } = item as Record<string, unknown>;
     if (typeof id !== "string" || id === "" || seenIds.has(id)) continue;
     seenIds.add(id);
     libraries.push({
@@ -75,6 +78,7 @@ function readLibraries(raw: string | null): Library[] {
       blockIds: Array.isArray(blockIds)
         ? blockIds.filter((blockId): blockId is string => typeof blockId === "string")
         : [],
+      ...(isReviewAfterDays(reviewAfterDays) && { reviewAfterDays }),
     });
   }
   return libraries;
@@ -113,6 +117,18 @@ export function createLibrary(name: string, id: string = crypto.randomUUID()): L
 export function renameLibrary(libraries: Library[], id: string, name: string): Library[] {
   return libraries.map((library) =>
     library.id === id ? { ...library, name: name.trim() } : library,
+  );
+}
+
+/** Days without opening before a block in the library is due for review. */
+export function reviewAfterDaysOf(library: Library): number {
+  return library.reviewAfterDays ?? DEFAULT_REVIEW_AFTER_DAYS;
+}
+
+/** Sets a library's review days. Check them with `isReviewAfterDays` first. */
+export function setReviewAfterDays(libraries: Library[], id: string, days: number): Library[] {
+  return libraries.map((library) =>
+    library.id === id ? { ...library, reviewAfterDays: days } : library,
   );
 }
 

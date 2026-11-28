@@ -97,7 +97,9 @@ export function burstsOf(
 ): Burst[] {
   const byDay = new Map<number, ViewEntry[]>();
   for (const view of views) {
-    if (view.blockId !== blockId || view.created || view.closedAt > until) continue;
+    if (view.blockId !== blockId || view.created || view.seenInReview || view.closedAt > until) {
+      continue;
+    }
     const days = daysBeforeExam(view.openedAt, examDate);
     if (days < 0) continue;
     if (view.activeMs < VALUE_MODEL.tooShortMs && !isMeaningfulEdit(view)) continue;
@@ -127,10 +129,15 @@ export function burstsOf(
 export interface BlockValue {
   blockId: string;
   need: number;
-  /** Σ burst size × fade, or `VALUE_MODEL.unknownSpike` if there were no counted views. */
+  /**
+   * Σ burst size × fade; 0 for a block seen in review and not opened;
+   * `VALUE_MODEL.unknownSpike` for a block neither viewed nor seen.
+   */
   spike: number;
-  /** True if no view counted, so the spike is the "unknown" placeholder. */
+  /** True if no view counted and the block wasn't seen in review, so the spike is the placeholder. */
   unknown: boolean;
+  /** True if no view counted but the block was seen in the review list: seen and skipped, read as known. */
+  skipped: boolean;
   /** s = base + kind + spike. */
   score: number;
   /** 1 − e^(−s): how likely the block is to be forgotten without the sheet. */
@@ -139,7 +146,11 @@ export interface BlockValue {
   value: number;
 }
 
-/** value = need × (1 − e^(−s)), with s = base + kind + spike. */
+/**
+ * value = need × (1 − e^(−s)), with s = base + kind + spike. A block with no
+ * counted views is read as known (spike 0) if it was seen in the review list by
+ * `until`, and as unknown otherwise.
+ */
 export function valueOf(
   block: Block,
   need: NeedLevel,
@@ -148,7 +159,11 @@ export function valueOf(
   until: number,
 ): BlockValue {
   const bursts = burstsOf(block.id, views, examDate, until);
-  const unknown = bursts.length === 0;
+  const seen = views.some(
+    (view) => view.blockId === block.id && view.seenInReview && view.closedAt <= until,
+  );
+  const skipped = bursts.length === 0 && seen;
+  const unknown = bursts.length === 0 && !seen;
   const spike = unknown
     ? VALUE_MODEL.unknownSpike
     : bursts.reduce((sum, burst) => sum + burst.size * fade(burst.daysBeforeExam), 0);
@@ -160,6 +175,7 @@ export function valueOf(
     need: needWeight,
     spike,
     unknown,
+    skipped,
     score,
     forget,
     value: needWeight * forget,

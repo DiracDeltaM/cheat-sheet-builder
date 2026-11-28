@@ -4,12 +4,14 @@ interface BlockRowProps {
   block: Block;
   selected: boolean;
   onSelect: () => void;
+  /** Put on the row, for example to see when it is on screen. */
+  rowRef?: (element: HTMLElement | null) => void;
 }
 
 /** One block in the library list. Selecting it opens it in the editor panel. */
-export function BlockRow({ block, selected, onSelect }: BlockRowProps) {
+export function BlockRow({ block, selected, onSelect, rowRef }: BlockRowProps) {
   return (
-    <li>
+    <li ref={rowRef}>
       <button
         className={selected ? "block-row selected" : "block-row"}
         onClick={onSelect}

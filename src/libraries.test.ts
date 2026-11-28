@@ -11,8 +11,10 @@ import {
   parseLibraries,
   removeEverywhere,
   renameLibrary,
+  reviewAfterDaysOf,
   saveLibraries,
   setMembership,
+  setReviewAfterDays,
   type Library,
 } from "./libraries";
 
@@ -170,5 +172,26 @@ describe("saving and loading", () => {
     };
     saveLibraries(state, store);
     expect(loadLibraries(pool, store)).toEqual(state);
+  });
+});
+
+describe("review days", () => {
+  it("are 7 until set, and kept per library through a save and reload", () => {
+    const store = fakeStore();
+    const libraries = [createLibrary("Midterm 3", "m3"), createLibrary("Final", "f")];
+    expect(libraries.map(reviewAfterDaysOf)).toEqual([7, 7]);
+    saveLibraries({ libraries: setReviewAfterDays(libraries, "m3", 3), activeId: "m3" }, store);
+    expect(loadLibraries(pool, store).libraries.map(reviewAfterDaysOf)).toEqual([3, 7]);
+  });
+
+  it("go back to 7 when the saved number isn't a whole number of days in range", () => {
+    const raw = JSON.stringify({
+      libraries: [
+        { id: "a", name: "A", blockIds: [], reviewAfterDays: 0 },
+        { id: "b", name: "B", blockIds: [], reviewAfterDays: "3" },
+        { id: "c", name: "C", blockIds: [], reviewAfterDays: 2.5 },
+      ],
+    });
+    expect(parseLibraries(raw, []).libraries.map(reviewAfterDaysOf)).toEqual([7, 7, 7]);
   });
 });

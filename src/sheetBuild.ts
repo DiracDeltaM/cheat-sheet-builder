@@ -126,6 +126,7 @@ export function chooseBlocks(input: ChooseInput): ChosenBlocks {
         value: value?.value ?? 0,
         need: needOf(sheet.needs, blockId),
         unknown: value?.unknown ?? true,
+        ...(value?.skipped && { skipped: true }),
         spike: value?.spike ?? 0,
       };
     }),
@@ -191,8 +192,14 @@ export function valueAtBuild(
   views: ViewEntry[],
 ): BlockValueAtBuild {
   const need = needOf(build.needs, block.id);
-  const { value, unknown, spike } = valueOf(block, need, views, sheet.examDate, build.builtAt);
-  return { blockId: block.id, value, need, unknown, spike };
+  const { value, unknown, skipped, spike } = valueOf(
+    block,
+    need,
+    views,
+    sheet.examDate,
+    build.builtAt,
+  );
+  return { blockId: block.id, value, need, unknown, ...(skipped && { skipped: true }), spike };
 }
 
 export interface SwapInput extends PutOnInput {

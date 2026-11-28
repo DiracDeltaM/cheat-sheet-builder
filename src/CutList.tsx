@@ -24,9 +24,11 @@ function noRoomText(fit: PutOnFit | undefined): string | null {
 function valueParts(entry: BlockValueAtBuild, block: Block): string {
   const views = entry.unknown
     ? "no views counted yet (unknown)"
-    : entry.spike === 0
-      ? "viewed, no bursts (read as known)"
-      : `view bursts ${entry.spike.toFixed(2)}`;
+    : entry.skipped
+      ? "seen in review, not opened (read as known)"
+      : entry.spike === 0
+        ? "viewed, no bursts (read as known)"
+        : `view bursts ${entry.spike.toFixed(2)}`;
   return `Value ${entry.value.toFixed(2)}: need ${entry.need} · ${views} · ${block.kind}`;
 }
 

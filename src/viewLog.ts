@@ -25,6 +25,31 @@ export interface ViewEntry {
   /** Characters inserted, deleted or replaced in the title and body by the time it closed. */
   editDistance: number;
   changed: ChangedField[];
+  /**
+   * True for a sighting, not a view: the block's row was on screen in the review
+   * list without the block being opened. Its open and close are when the row was
+   * first on screen and when that was recorded.
+   */
+  seenInReview?: true;
+}
+
+/** How long a row must stay on screen in the review list to count as seen. */
+export const SIGHTING_MS = 1000;
+
+/** A sighting of the block's row in the review list, on screen from `firstOnScreenAt` until `now`. */
+export function sightingEntry(blockId: string, firstOnScreenAt: number, now: number): ViewEntry {
+  return {
+    blockId,
+    openedAt: firstOnScreenAt,
+    closedAt: now,
+    visibleMs: now - firstOnScreenAt,
+    activeMs: 0,
+    created: false,
+    lengthBefore: 0,
+    editDistance: 0,
+    changed: [],
+    seenInReview: true,
+  };
 }
 
 /** How long without input before visible time stops counting as active. */
@@ -132,6 +157,7 @@ function toViewEntry(raw: unknown): ViewEntry | null {
     changed: Array.isArray(obj.changed)
       ? CHANGED_FIELDS.filter((field) => (obj.changed as unknown[]).includes(field))
       : [],
+    ...(obj.seenInReview === true && { seenInReview: true }),
   };
 }
 
