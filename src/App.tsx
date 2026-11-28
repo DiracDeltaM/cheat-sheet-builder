@@ -50,8 +50,11 @@ import {
 } from "./sheetSettings";
 import { saveBlocks, type LoadResult } from "./storage";
 import { usePutOnFits } from "./usePutOnFits";
+import { downloadText } from "./download";
 import {
   applyUpload,
+  blockFileText,
+  exportFileName,
   MAX_UPLOAD_BYTES,
   readBlockFile,
   uploadLibraryName,
@@ -342,6 +345,10 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
                   ...libraryState,
                   libraries: renameLibrary(libraries, activeLibrary.id, name),
                 })
+              }
+              canExport={libraryBlocks.length > 0}
+              onExport={() =>
+                downloadText(exportFileName(activeLibrary.name), blockFileText(libraryBlocks))
               }
             />
           ) : (

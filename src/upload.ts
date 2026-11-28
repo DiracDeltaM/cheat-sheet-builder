@@ -219,3 +219,29 @@ export function applyUpload(
     message: summary(merge, file.unreadable, filled, before, others),
   };
 }
+
+/**
+ * A file of blocks in the format `readBlockFile` reads: a JSON list with each
+ * block's own fields only, in a fixed order, indented so the file can be read.
+ */
+export function blockFileText(blocks: Block[]): string {
+  const entries = blocks.map(
+    ({ id, title, body, kind, tags, trippedUp, createdAt, updatedAt }): Block => ({
+      id,
+      title,
+      body,
+      kind,
+      tags,
+      trippedUp,
+      createdAt,
+      updatedAt,
+    }),
+  );
+  return `${JSON.stringify(entries, null, 2)}\n`;
+}
+
+/** A file name for a library's export: its name, without characters file names can't hold, plus .json. */
+export function exportFileName(libraryName: string): string {
+  const safe = libraryName.replace(/[/\\:*?"<>|]/g, "-").trim();
+  return `${safe || "library"}.json`;
+}

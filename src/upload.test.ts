@@ -4,6 +4,8 @@ import type { Block } from "./block";
 import { parseLibraries } from "./libraries";
 import {
   applyUpload,
+  blockFileText,
+  exportFileName,
   mergeUpload,
   readBlockFile,
   uploadLibraryName,
@@ -131,5 +133,48 @@ describe("uploadLibraryName", () => {
     const libraries = fresh().libraries;
     expect(uploadLibraryName("Final.json", libraries)).toBe("Final");
     expect(uploadLibraryName("my library.json", libraries)).toBe("my library (2)");
+  });
+});
+
+describe("exporting a library", () => {
+  const library = [
+    block("a", { tags: ["groups"], trippedUp: true }),
+    block("b", { kind: "problem", body: "$x^2$" }),
+  ];
+
+  it("writes a file that uploads back as the same blocks", () => {
+    expect(readOk("My library.json", blockFileText(library))).toEqual({
+      fileName: "My library.json",
+      blocks: library,
+      unreadable: 0,
+    });
+  });
+
+  it("writes each block's own fields only", () => {
+    const extra = { ...library[0], somethingElse: 1 } as Block;
+    expect(Object.keys(JSON.parse(blockFileText([extra]))[0])).toEqual([
+      "id",
+      "title",
+      "body",
+      "kind",
+      "tags",
+      "trippedUp",
+      "createdAt",
+      "updatedAt",
+    ]);
+  });
+
+  it("uploads back into its own library as nothing new", () => {
+    const state = parseLibraries(null, library);
+    const file = readOk("My library.json", blockFileText(library));
+    expect(applyUpload(library, state, file, "open library").message).toBe(
+      "Nothing new added to My library. All 2 were already there.",
+    );
+  });
+
+  it("names the file after the library, without characters file names can't hold", () => {
+    expect(exportFileName("My library")).toBe("My library.json");
+    expect(exportFileName("Midterm 2/3: rings?")).toBe("Midterm 2-3- rings-.json");
+    expect(exportFileName("  ")).toBe("library.json");
   });
 });

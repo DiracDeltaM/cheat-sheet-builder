@@ -5,10 +5,19 @@ interface LibraryHeadingProps {
   library: Library;
   libraries: Library[];
   onRename: (name: string) => void;
+  /** Saves the library's blocks as a file; greyed out while the library is empty. */
+  onExport: () => void;
+  canExport: boolean;
 }
 
 /** The open library's name as the page heading, with a way to rename it. */
-export function LibraryHeading({ library, libraries, onRename }: LibraryHeadingProps) {
+export function LibraryHeading({
+  library,
+  libraries,
+  onRename,
+  onExport,
+  canExport,
+}: LibraryHeadingProps) {
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(library.name);
   const [problem, setProblem] = useState<string | null>(null);
@@ -35,6 +44,17 @@ export function LibraryHeading({ library, libraries, onRename }: LibraryHeadingP
           }}
         >
           Rename
+        </button>
+        <button
+          onClick={onExport}
+          disabled={!canExport}
+          title={
+            canExport
+              ? "Save this library's blocks as a JSON file, which Upload blocks can read"
+              : "Nothing to export: this library is empty"
+          }
+        >
+          Export
         </button>
       </div>
     );
