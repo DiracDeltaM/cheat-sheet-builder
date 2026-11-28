@@ -50,6 +50,14 @@ import {
 } from "./sheetSettings";
 import { saveBlocks, type LoadResult } from "./storage";
 import { usePutOnFits } from "./usePutOnFits";
+import {
+  applyUpload,
+  MAX_UPLOAD_BYTES,
+  readBlockFile,
+  uploadLibraryName,
+  type UploadTarget,
+} from "./upload";
+import { UploadPanel, type UploadState } from "./UploadPanel";
 import { useViewLog } from "./useViewLog";
 import { loadViewLog } from "./viewLog";
 
@@ -72,6 +80,7 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({ kind: "idle" });
   const [tab, setTab] = useState<Tab>("library");
   const [building, setBuilding] = useState(false);
+  const [upload, setUpload] = useState<UploadState | null>(null);
 
   const { libraries, activeId } = libraryState;
   const activeLibrary = libraries.find((library) => library.id === activeId) ?? libraries[0];
@@ -137,6 +146,40 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
       ...libraryState,
       libraries: nextLibraries,
     });
+  }
+
+  async function readUpload(file: File) {
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setUpload({
+        kind: "failed",
+        message: `${file.name} is too big to be a file of blocks. Nothing was added.`,
+      });
+      return;
+    }
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      setUpload({ kind: "failed", message: `${file.name} couldn't be opened. Nothing was added.` });
+      return;
+    }
+    const result = readBlockFile(file.name, text);
+    setUpload(
+      result.ok
+        ? {
+            kind: "choosing",
+            file: result.file,
+            newLibraryName: uploadLibraryName(result.file.fileName, libraries),
+          }
+        : { kind: "failed", message: result.message },
+    );
+  }
+
+  function finishUpload(target: UploadTarget) {
+    if (upload?.kind !== "choosing") return;
+    const result = applyUpload(blocks, libraryState, upload.file, target);
+    commit(result.blocks, result.libraryState);
+    setUpload({ kind: "done", message: result.message });
   }
 
   function openLibrary(libraryId: string) {
@@ -323,6 +366,14 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
 
         {/* The library stays mounted while hidden, so its search and selection survive a trip to the sheet. */}
         <div hidden={tab !== "library"}>
+          {upload && (
+            <UploadPanel
+              state={upload}
+              openLibraryName={activeLibrary.name}
+              onChoose={finishUpload}
+              onClose={() => setUpload(null)}
+            />
+          )}
           <LibraryScreen
             key={activeLibrary.id}
             blocks={libraryBlocks}
@@ -331,6 +382,7 @@ export function App({ initial, initialLibraries, initialSheets, legacySheet }: A
             libraries={libraries}
             shown={tab === "library"}
             views={views}
+            onUploadFile={readUpload}
             onAdd={addBlock}
             onUpdate={updateBlock}
             onRemove={removeBlock}

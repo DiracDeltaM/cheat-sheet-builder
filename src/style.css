@@ -1201,3 +1201,32 @@ label.checkbox input {
   flex-basis: 100%;
   color: var(--danger);
 }
+
+/* Uploading blocks */
+
+.upload-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.upload-text {
+  flex: 1 1 16rem;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.upload-panel.failed {
+  background: var(--warning-bg);
+}

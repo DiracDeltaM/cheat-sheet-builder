@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+// The sample library, served as a file to download and then upload.
+import sampleFileUrl from "../samples/math314-tagged.json?url";
 import { BLOCK_KINDS, createBlock, type Block, type BlockKind } from "./block";
 import { BlockEditor } from "./BlockEditor";
 import { BlockRow } from "./BlockRow";
@@ -23,6 +25,8 @@ interface LibraryScreenProps {
   /** Takes the block out of the open library, or out of every library if `everywhere`. */
   onRemove: (blockId: string, everywhere: boolean) => void;
   onMembershipChange: (blockId: string, libraryId: string, member: boolean) => void;
+  /** A file the user chose to upload blocks from. */
+  onUploadFile: (file: File) => void;
   /** The open library's review days, checked with `isReviewAfterDays`. */
   onReviewDaysChange: (days: number) => void;
   /** Every recorded view and sighting, to find the blocks due for review. */
@@ -46,6 +50,7 @@ export function LibraryScreen({
   onRemove,
   onMembershipChange,
   onReviewDaysChange,
+  onUploadFile,
   views,
   shown,
 }: LibraryScreenProps) {
@@ -61,6 +66,8 @@ export function LibraryScreen({
   // True while the list shows only the blocks due for review.
   const [reviewing, setReviewing] = useState(false);
   const rowRef = useReviewSightings(reviewing && shown);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const chooseFile = () => fileInput.current?.click();
 
   function addBlock() {
     const block = createBlock();
@@ -99,6 +106,19 @@ export function LibraryScreen({
         <button className="primary" onClick={addBlock}>
           + New block
         </button>
+        <button onClick={chooseFile}>Upload blocks</button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            // Cleared, so choosing the same file again still counts as a choice.
+            event.target.value = "";
+            if (file) onUploadFile(file);
+          }}
+        />
         <input
           type="search"
           className="search"
@@ -153,9 +173,19 @@ export function LibraryScreen({
                 Add a definition, theorem or problem you might want on a cheat sheet. You'll choose
                 what actually goes on the sheet at exam time.
               </p>
-              <button className="primary" onClick={addBlock}>
-                Add your first block
-              </button>
+              <div className="empty-actions">
+                <button className="primary" onClick={addBlock}>
+                  Add your first block
+                </button>
+                <button onClick={chooseFile}>Upload blocks from a file</button>
+              </div>
+              <p className="hint">
+                Just trying the app?{" "}
+                <a href={sampleFileUrl} download="math314-tagged.json">
+                  Download 57 sample Math 314 blocks
+                </a>
+                , then upload that file.
+              </p>
             </div>
           ) : visible.length === 0 && reviewing && dueIds.size === 0 ? (
             <div className="empty">

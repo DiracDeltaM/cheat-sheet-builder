@@ -10,7 +10,8 @@ export interface ParseResult {
 function isBlockKind(x: unknown): x is BlockKind {
   return (BLOCK_KINDS as readonly unknown[]).includes(x);
 }
-function toBlock(entry: unknown): Block | null {
+/** Reads one stored block, filling in defaults for missing or malformed fields; null if it isn't an object. */
+export function toBlock(entry: unknown): Block | null {
   if (typeof entry !== "object" || entry === null) {
     return null; // not an object: the caller drops it
   }
